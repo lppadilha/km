@@ -224,7 +224,31 @@ function photo(p){
  const url=URL.createObjectURL(p.file);urls.push(url)
  return `<img class="preview" alt="Painel" src="${url}"><small>Registro em ${date(p)}</small>`
 }
-function stops(r){return `<section><div class="line"><label for="route">${icon('pin')}Destinos</label><b id="counter">${deliveries(count(r))}</b></div><textarea id="route">${esc(r.route)}</textarea><small>Uma entrega por linha. ${r.active?'Remova os locais que não visitou.':'A lista é salva automaticamente.'}</small></section>`}
+function formatStops(text){
+ return text.split('\n').map(line=>line.toLocaleLowerCase('pt-BR')
+  .replace(/\p{L}/u,letter=>letter.toLocaleUpperCase('pt-BR'))).join('\n')
+}
+function bindStops(field,r){
+ function update(){
+  const raw=field.value
+  const formatted=formatStops(raw)
+  if(formatted!==raw){
+   const {selectionStart,selectionEnd,selectionDirection,scrollTop}=field
+   const offset=i=>formatted.length===raw.length?i:formatStops(raw.slice(0,i)).length
+   field.value=formatted
+   field.setSelectionRange(offset(selectionStart),offset(selectionEnd),selectionDirection)
+   field.scrollTop=scrollTop
+  }
+  if(r.route===formatted)return
+  r.route=formatted
+  $('#counter').textContent=deliveries(count(r))
+  save()
+ }
+ field.oninput=e=>{if(!e.isComposing)update()}
+ field.oncompositionend=update
+ field.onblur=update
+}
+function stops(r){return `<section><div class="line"><label for="route">${icon('pin')}Destinos</label><b id="counter">${deliveries(count(r))}</b></div><textarea id="route" autocapitalize="sentences">${esc(r.route)}</textarea><small>Uma entrega por linha. ${r.active?'Remova os locais que não visitou.':'A lista é salva automaticamente.'}</small></section>`}
 const back='<button class="plain" onclick="render()">'+icon('back')+' Painel</button>'
 function routeRow(item){
  return `<button class="row" onclick="render(${data.history.indexOf(item)})"><i>${icon('route')}</i><span><b>${esc(places(item).join(' · '))}</b><small>${date(item.a)} · ${deliveries(count(item))}</small></span><strong>${summary(item).split(' · ')[0]}<small>${summary(item).split(' · ')[1]}</small></strong>${icon('right')}</button>`
@@ -277,7 +301,7 @@ function render(page='home'){
  app.innerHTML=(page==='history'?report(true):page==='home'?home(r,h,last):page==='form'?form(r,p,last):detail(h[page]))+'<footer><small>Dados salvos só neste navegador. Exporte antes de limpar os dados do site.</small></footer>'
  if(page==='history'&&chartKey)inspectBar($('#historyChart .bucket[aria-pressed=true]'))
  scrollTo(0,0)
- if($('#route'))$('#route').oninput=e=>{r.route=e.target.value;$('#counter').textContent=deliveries(count(r));save()}
+ if($('#route'))bindStops($('#route'),r)
  if(page!=='form')return
  function distance(){
  const prev=r.active?r.a:last?.b
@@ -336,6 +360,7 @@ function render(page='home'){
  const prev=r.active?r.a:last?.b
  const stamp=p.file?p.t:Date.now()
  if(p.bars==null)return alert('Selecione as barras de combustível.')
+ r.route=formatStops(r.route)
  if(!count(r))return alert('Informe pelo menos um destino.')
  if(prev&&+p.k<+prev.k)return alert('Hodômetro abaixo da leitura anterior.')
  if(prev&&stamp<prev.t)return alert('Confira o relógio do aparelho e o horário do registro anterior.')
