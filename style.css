@@ -376,3 +376,37 @@ html.picking{overflow:hidden;overscroll-behavior:none}
 .dark #editError{color:#fda29b}
 #editError:empty{display:none}
 @media(max-width:360px){.edit-points{grid-template-columns:1fr}}
+.no-point{color:#dc7609;flex:none}
+.dark .no-point{color:#ffae52}
+.suggestions button small{margin-left:auto}
+.missing-points:not(:empty){display:grid;gap:6px;margin-top:10px}
+.missing-points button{background:var(--soft);box-shadow:none;padding:8px 10px;border:0;justify-content:flex-start;text-align:left}
+.missing-points span,.client-row span,#pointTitle{overflow-wrap:anywhere;min-width:0}
+.missing-points small{margin-left:auto;white-space:nowrap;color:var(--accent);font-size:12px}
+.clients #findClient{margin:16px 0 10px}
+.client-filter{margin-bottom:6px}
+#onlyMissing{min-height:36px;padding:6px 10px;font-size:13px}
+#onlyMissing[aria-pressed=true]{color:var(--accent);background:var(--tint);border-color:var(--accent)}
+.client-row{width:100%;padding:14px 0;justify-content:flex-start;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;font-size:16px}
+.client-row i{width:38px;height:38px;justify-content:center;background:var(--soft);border-radius:12px;color:var(--accent);flex:none}
+.client-row small{display:block;font-weight:400}
+.client-row>svg{margin-left:auto;color:var(--muted);width:16px}
+#pointDialog{width:min(94vw,540px);max-height:92dvh;color:var(--text);padding:18px}
+#pointDialog [hidden]{display:none}
+#pointDialog .line{flex-wrap:nowrap}
+#closePoint{width:36px;flex:none;background:var(--soft)}
+#pointSearch,.coords{display:flex;gap:8px;margin:10px 0}
+#pointSearch input,.coords input{margin:0;min-width:0;padding:10px}
+#pointSearch button{background:var(--tint);color:var(--accent);border:none}
+#pointResults{max-height:145px;overflow:auto}
+#pointResults button{width:100%;text-align:left;justify-content:start;padding:9px;border:0;border-bottom:1px solid var(--line);box-shadow:none}
+#mapBox{position:relative;height:clamp(210px,39dvh,370px);margin:10px 0;border-radius:12px;overflow:hidden;background:var(--soft)}
+#clientMap{width:100%;height:100%;color-scheme:light;color:#101828;user-select:auto}
+#clientMap img{margin:0;max-height:none;max-width:none}
+#clientMap button{min-height:0;box-shadow:none;gap:0;filter:none;transform:none}
+#mapPin{position:absolute;top:50%;left:50%;transform:translate(-50%,-100%);pointer-events:none;filter:drop-shadow(0 2px 3px #0005)}
+#mapPin svg{display:block;width:36px;height:36px;color:white;fill:#e53732;stroke-width:1.3}
+#useGPS,#savePoint{width:100%;margin-top:8px}
+.coords label{display:grid;min-width:0;flex:1;gap:4px;font-size:13px}
+#pointError{display:block;color:var(--accent)}
+@media(max-width:420px){.menu-item{min-width:0;padding-inline:2px}.clients #addClient{padding:8px 10px;font-size:13px}}

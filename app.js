@@ -68,8 +68,8 @@ theme(localStorage.getItem('theme')==='dark')
 $('#darkMode').onchange=e=>theme(e.target.checked)
 function nav(page,active){
  const name=typeof page==='number'?'history':page
- $('nav').innerHTML=[['home','home','Painel'],['form',active?'return':'plus',active?'Retorno':'Saída'],['history','history','Histórico']].map(([id,key,label])=>`<button class="menu-item ${name===id?'menu-item-active':''}" onclick="render('${id}')">${icon(key)}${label}</button>`).join('')
- $('#heading').textContent=({home:'Painel',history:'Histórico',form:active?'Retorno':'Saída'})[name]
+ $('nav').innerHTML=[['home','home','Painel'],['form',active?'return':'plus',active?'Retorno':'Saída'],['clients','pin','Clientes'],['history','history','Histórico']].map(([id,key,label])=>`<button class="menu-item ${name===id?'menu-item-active':''}" onclick="render('${id}')">${icon(key)}${label}</button>`).join('')
+ $('#heading').textContent=({home:'Painel',history:'Histórico',clients:'Clientes',form:active?'Retorno':'Saída'})[name]
 }
 let period='month',anchor=Date.now()
 function startOf(t,unit){
@@ -281,16 +281,8 @@ function bindKm(odometer,commit){
 }
 
 function suggestStops(field){
- const normalize=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('pt-BR').trim().replace(/ +/g,' ')
- const clients=new Map()
- for(const item of data.history){
-  for(const raw of places(item)){
-   const name=formatStops(raw).trim(),key=normalize(name)
-   if(!key)continue
-   if(!clients.has(key))clients.set(key,{key,name,n:0})
-   clients.get(key).n++
-  }
- }
+ const normalize=clientKey
+ const clients=clientBook()
  const list=document.createElement('div')
  list.className='suggestions'
  list.setAttribute('aria-label','Clientes frequentes')
@@ -311,6 +303,7 @@ function suggestStops(field){
    const option=document.createElement('button')
    option.type='button'
    option.textContent=c.name
+   if(!clientPoint(c.name))option.insertAdjacentHTML('afterbegin',locationWarning())
    const info=document.createElement('small')
    info.textContent=deliveries(c.n)
    option.append(info)
@@ -398,6 +391,7 @@ function bindStops(field,r,editing=false){
   if(!editing)save()
  })
  suggestStops(field)
+ warnStops(field)
 }
 function stops(r,editing=false){return `<section><div class="line"><label for="route">${icon('pin')}Destinos</label><b id="counter">${deliveries(count(r))}</b></div><textarea id="route" autocorrect="off" autocomplete="off" spellcheck="false" autocapitalize="off">${esc(r.route)}</textarea><small>Uma entrega por linha. ${editing?'Salve para confirmar as alterações.':r.active?'Remova os locais que não visitou.':'A lista é salva automaticamente.'}</small></section>`}
 const back='<button class="plain" onclick="render()">'+icon('back')+' Painel</button>'
@@ -470,7 +464,8 @@ function render(page='home'){
  const {current:r,history:h}=data,last=h[0],p=r.active?r.b:r.a
  lock(false)
  nav(page,r.active)
- app.innerHTML=(page==='history'?report(true):page==='home'?home(r,h,last):page==='form'?form(r,p,last):detail(h[page]))+'<footer><small>Dados salvos só neste navegador. Exporte antes de limpar os dados do site.</small></footer>'
+ app.innerHTML=(page==='clients'?clientsPage():page==='history'?report(true):page==='home'?home(r,h,last):page==='form'?form(r,p,last):detail(h[page]))+'<footer><small>Dados salvos só neste navegador. Exporte antes de limpar os dados do site.</small></footer>'
+ if(page==='clients')bindClients()
  if(page==='history'&&chartKey)inspectBar($('#historyChart .bucket[aria-pressed=true]'))
  scrollTo(0,0)
  if($('#route'))bindStops($('#route'),r)
