@@ -61,7 +61,7 @@ async function refreshApp(){
   const registration=await sw.getRegistration()
   if(!registration)throw Error('PWA ainda não instalada')
   const previous=sw.controller
-  if(!registration.waiting)await registration.update()
+  if(!registration.waiting&&!button.classList.contains('pending'))await registration.update()
   const worker=registration.waiting||registration.installing
   if(worker){
    await installed(worker)
@@ -71,7 +71,7 @@ async function refreshApp(){
     sw.addEventListener('controllerchange',()=>{clearTimeout(timer);ok()},{once:true})
    })
   }
-  if(worker||previous!==sw.controller||location.hostname==='127.0.0.1'||location.hostname==='localhost'){
+  if(button.classList.contains('pending')||worker||previous!==sw.controller||location.hostname==='127.0.0.1'||location.hostname==='localhost'){
    sessionStorage.setItem('updated','1')
    if(document.querySelector('#record'))sessionStorage.setItem('resumeForm','1')
    location.reload()

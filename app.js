@@ -60,11 +60,11 @@ $('#mobile').innerHTML=brand
 function theme(dark){
  document.querySelector('meta[name="theme-color"]').content=dark?'#182230':'#ffffff'
  document.body.classList.toggle('dark',dark)
- $('#theme').innerHTML=icon(dark?'sun':'moon')
+ $('#darkMode').checked=dark
  localStorage.setItem('theme',dark?'dark':'light')
 }
 theme(localStorage.getItem('theme')==='dark')
-$('#theme').onclick=()=>theme(!document.body.classList.contains('dark'))
+$('#darkMode').onchange=e=>theme(e.target.checked)
 function nav(page,active){
  const name=typeof page==='number'?'history':page
  $('nav').innerHTML=[['home','home','Painel'],['form',active?'return':'plus',active?'Retorno':'Saída'],['history','history','Histórico']].map(([id,key,label])=>`<button class="menu-item ${name===id?'menu-item-active':''}" onclick="render('${id}')">${icon(key)}${label}</button>`).join('')
@@ -201,7 +201,7 @@ function summary(r){
 }
 function save(){
  const tx=db.transaction('routes','readwrite')
- tx.objectStore('routes').put(data,'diary')
+ tx.objectStore('routes').put(data,data.testMode===true?'demo':'diary')
  return new Promise(ok=>{
  tx.oncomplete=()=>ok(true)
  tx.onabort=()=>{alert('Falha ao salvar. Verifique o espaço no aparelho.');ok(false)}
@@ -212,10 +212,9 @@ req.onupgradeneeded=()=>req.result.createObjectStore('routes')
 req.onerror=()=>app.textContent='Armazenamento indisponível. Use uma janela normal do navegador.'
 req.onsuccess=()=>{
  db=req.result
- const read=db.transaction('routes').objectStore('routes').get('diary')
- read.onsuccess=()=>{data=read.result||{current:draft(),history:[]};render(sessionStorage.getItem("resumeForm")?"form":"home");sessionStorage.removeItem("resumeForm")}
+ openDiary(sessionStorage.getItem('testMode')==='1',true)
 }
-if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{watchUpdates(reg);return navigator.serviceWorker.ready}).then(()=>{
  badge.textContent='✓ Pronto offline';badge.className='ready'
 }).catch(()=>badge.textContent='Offline indisponível')
 else badge.textContent='Sem modo offline'

@@ -1,0 +1,96 @@
+function demoDiary(){
+ const names=['Mercado Horizonte','Loja Imperial','Oficina Central','Casa do Aço','Depósito Aurora','Metal Norte','Mercado da Serra','Centro Comercial','Construtora União','Loja Primavera']
+ const random=(min,max)=>min+Math.floor(Math.random()*(max-min+1))
+ const now=Date.now(),history=[]
+ let odometer=48000,bars=15
+ for(let days=74;days>=0;days--){
+  const day=new Date(now)
+  day.setDate(day.getDate()-days)
+  if(days&&day.getDay()===0)continue
+  const runs=random(2,5)
+  for(let i=0;i<runs;i++){
+   day.setHours(7+i*2,random(0,40),0,0)
+   let end=+day+random(22,85)*60000
+   if(end>now){
+    if(i||days)break
+    end=now
+    day.setTime(Math.max(startOf(now,'day'),end-25*60000))
+   }
+   const gap=history.length?random(0,14):null
+   odometer+=gap??0
+   if(bars<4)bars=15
+   const a={k:String(odometer),t:+day,bars}
+   const stops=[],available=names.slice(),n=random(1,5)
+   for(let c=0;c<n;c++)stops.push(available.splice(random(0,available.length-1),1)[0])
+   odometer+=random(3,11)*n
+   bars-=random(0,2)
+   history.push({a,b:{t:end,k:String(odometer),bars},route:stops.join('\n'),deliveries:n,gap})
+  }
+ }
+ return {testMode:true,current:draft(),history:history.reverse()}
+}
+function openDiary(test,initial=false){
+ lock(true)
+ const read=db.transaction('routes').objectStore('routes').get(test?'demo':'diary')
+ read.onerror=()=>{
+  lock(false)
+  document.getElementById('testMode').checked=!!data?.testMode
+  notice('Não foi possível abrir o histórico.')
+ }
+ read.onsuccess=()=>{
+  const value=read.result||(test?demoDiary():{current:draft(),history:[]})
+  value.testMode=test
+  data=value
+  sessionStorage.setItem('testMode',test?'1':'0')
+  document.getElementById('testBanner').hidden=!test
+  document.getElementById('testMode').checked=test
+  if(test&&!read.result)save()
+  anchor=Date.now()
+  limit=15
+  chartKey=null
+  period='month'
+  render(initial&&sessionStorage.getItem('resumeForm')?'form':'home')
+  sessionStorage.removeItem('resumeForm')
+  if(!initial)notice(test?'Modo teste ativado.':'Seus registros estão de volta.')
+ }
+}
+const prefs=document.getElementById('preferences')
+document.getElementById('settings').onclick=()=>prefs.showModal()
+document.getElementById('donePrefs').onclick=document.getElementById('closePrefs').onclick=()=>prefs.close()
+document.getElementById('testMode').onchange=e=>{
+ prefs.close()
+ openDiary(e.target.checked)
+}
+document.getElementById('exitTest').onclick=()=>openDiary(false)
+document.addEventListener('contextmenu',e=>{
+ if(!e.target.closest('input,textarea,[contenteditable],img'))e.preventDefault()
+})
+function watchUpdates(reg){
+ const sw=navigator.serviceWorker,button=document.getElementById('refresh')
+ const mark=()=>{
+  button.classList.add('pending')
+  button.title='Atualização disponível'
+  button.setAttribute('aria-label','Atualização disponível. Atualizar app')
+ }
+ const observe=()=>{
+  const worker=reg.installing
+  if(!worker)return
+  const check=()=>{if(worker.state==='installed'&&sw.controller)mark()}
+  worker.addEventListener('statechange',check)
+  check()
+ }
+ if(reg.waiting&&sw.controller)mark()
+ reg.addEventListener('updatefound',observe)
+ observe()
+ let controlled=!!sw.controller
+ sw.addEventListener('controllerchange',()=>{
+  if(controlled)mark()
+  controlled=true
+ })
+ function checkOnline(){
+  if(!document.hidden&&navigator.onLine&&!reg.waiting&&!reg.installing)reg.update().catch(()=>{})
+ }
+ window.addEventListener('online',checkOnline)
+ document.addEventListener('visibilitychange',checkOnline)
+ setInterval(checkOnline,15*60*1000)
+}

@@ -4,6 +4,7 @@ async function exportMonth(button,at){
  button.disabled=true
  button.textContent='Preparando Excel…'
  try{
+  const prefix=data.testMode?'TESTE - ':''
   const reportData=totals(data.history,intervals(data.history,data.current),'month',at)
   if(!window.ExcelJS)await new Promise((ok,no)=>{
    const script=document.createElement('script')
@@ -12,11 +13,11 @@ async function exportMonth(button,at){
    script.onerror=no
    document.head.append(script)
   })
-  const book=monthlyWorkbook(reportData,periodLabel(at,'month'))
+  const book=monthlyWorkbook(reportData,prefix+periodLabel(at,'month'))
   const buffer=await book.xlsx.writeBuffer()
   const d=new Date(at),link=document.createElement('a')
   link.href=URL.createObjectURL(new Blob([buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))
-  link.download='Entregas-'+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'.xlsx'
+  link.download=prefix+'Entregas-'+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'.xlsx'
   document.body.append(link)
   link.click()
   link.remove()
