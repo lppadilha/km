@@ -236,8 +236,6 @@ dialog{background:var(--card);border:none;border-radius:16px;padding:16px}dialog
 @media(max-width:800px){.metrics{grid-template-columns:1fr 1fr;gap:10px}.metric{display:grid;grid-template-columns:auto 1fr;gap:0 9px}.metric i{margin:0}.metric strong{font-size:22px}.metric span{font-size:13px}.recent .line button{padding:8px;min-height:38px}}
 @media(max-width:380px){.metric{padding:11px 8px}.metric i{width:29px;height:32px}.metric span{font-size:12px}.report .select select{font-size:12px}}
 .excel{width:100%;margin-top:14px}
-#refresh{padding:8px 12px;min-height:40px;color:var(--accent)}
-#refresh.busy svg{animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 #notice{position:fixed;z-index:10;bottom:calc(90px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--text);color:var(--card);box-shadow:var(--shadow-theme-md);border-radius:12px;padding:12px 18px;width:max-content;max-width:90vw}
 .km-control{display:flex;gap:5px;align-items:center;margin-top:8px}
@@ -249,9 +247,9 @@ button.grip{position:relative;flex:none;padding:0;height:50px;touch-action:none;
 .grip:before{margin-top:-6px}.grip:after{margin-top:6px}
 .grip span{height:3px;width:24px}
 .grip.dragging,.grip:focus-visible{background:var(--tint);color:var(--accent);border-color:currentColor}
-@media(max-width:600px){#refresh{width:36px;min-height:36px;border-radius:50%;padding:0;flex:none}#refresh span{display:none}header{gap:7px;padding-inline:12px}}
+@media(max-width:600px){header{gap:7px;padding-inline:12px}}
 @media(max-width:410px){#status.ready{font-size:0}#status.ready:after{content:'Offline ✓';font-size:11px}}
-@media(max-width:365px){#status{display:none}#refresh{margin-left:auto}.instruments{gap:6px}.fuel{padding-left:5px}.km-control #k{padding-inline:5px}.steps button,.grip{width:40px}}
+@media(max-width:365px){#status{display:none}#settings{margin-left:auto}.instruments{gap:6px}.fuel{padding-left:5px}.km-control #k{padding-inline:5px}.steps button,.grip{width:40px}}
 #today .metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
 #today .recent{margin-top:20px}
 .report>small{display:block;margin-top:12px}
@@ -285,8 +283,8 @@ button.metric[aria-expanded=true]>svg{color:var(--series);opacity:1}
 @media(max-width:380px){button.metric>svg{top:auto;bottom:8px}}
 body,button,label,svg,select{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
-#refresh{position:relative}
-#refresh.pending:after{content:"";position:absolute;right:-2px;top:-3px;width:10px;height:10px;background:#ef4444;border:2px solid var(--card);border-radius:50%}
+#settings{position:relative}
+#settings.pending:after{content:"";position:absolute;right:-2px;top:-3px;width:10px;height:10px;background:#ef4444;border:2px solid var(--card);border-radius:50%}
 #preferences{width:min(400px,92vw);padding:20px;color:var(--text)}
 #preferences .line{padding-bottom:12px}
 #preferences .plain{width:36px;color:var(--muted)}

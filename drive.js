@@ -64,13 +64,12 @@ const driveBackup=(()=>{
  }
  async function files(token,folder){
   if(!/^[\w-]+$/.test(folder))throw problem('Pasta inválida.')
-  const params=new URLSearchParams({q:"'"+folder+"' in parents and trashed=false and appProperties has { key='diario' and value='v1' }",fields:'nextPageToken,files(id,appProperties)',pageSize:1000})
-  const list=new Map()
+  const params=new URLSearchParams({q:"'"+folder+"' in parents and trashed=false and (appProperties has { key='diario' and value='v1' } or appProperties has { key='diario' and value='v2' })",fields:'nextPageToken,files(id,appProperties)',pageSize:1000})
+  const list=[]
   do{
    const page=await (await request(api+'?'+params,{headers:bearer(token)})).json()
    for(const f of page.files){
-    const {route,stage}=f.appProperties
-    if(!list.has(route)||stage==='done')list.set(route,{id:f.id,stage})
+    list.push({id:f.id,...f.appProperties})
    }
    if(!page.nextPageToken)break
    params.set('pageToken',page.nextPageToken)
@@ -78,6 +77,17 @@ const driveBackup=(()=>{
   return list
  }
  const routeId=r=>String(r.a.t)+'-'+Number(r.a.k)
+ function dayKey(r){
+  const d=new Date(r.a.t)
+  return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
+ }
+ async function download(token,file){
+  const response=await request(api+'/'+encodeURIComponent(file.id)+'?alt=media',{headers:bearer(token)})
+  const payload=await response.json()
+  if(file.diario==='v1'&&payload.version===1&&routeId(payload.record)===file.route&&stage(payload.record)===file.stage)return [payload.record]
+  if(file.diario==='v2'&&payload.version===2&&payload.day===file.day&&Array.isArray(payload.records)&&payload.records.length)return payload.records
+  throw problem('Formato de backup inválido.')
+ }
  const stage=r=>r.active?'start':'done'
  const routes=()=>data.current.active?[data.current,...data.history]:data.history
  function encodePhoto(file){
@@ -88,17 +98,20 @@ const driveBackup=(()=>{
    reader.readAsDataURL(file)
   })
  }
- async function upload(token,folder,r,id){
+ async function encodeRecord(r){
   const copy=structuredClone(r)
   if(copy.active){copy.b={};copy.route=copy.initialStops?.join('\n')||copy.route}
   for(const p of [copy.a,copy.b])if(p.file)p.file=await encodePhoto(p.file)
-  const meta={name:'Fiorino-'+routeId(r)+'.json',mimeType:'application/json',appProperties:{diario:'v1',route:routeId(r),stage:stage(r)}}
+  return copy
+ }
+ async function upload(token,folder,day,records,id){
+  const meta={name:'Fiorino-'+day+'.json',mimeType:'application/json',appProperties:{diario:'v2',day}}
   if(!id)meta.parents=[folder]
   const endpoint='https://www.googleapis.com/upload/drive/v3/files'+(id?'/'+encodeURIComponent(id):'')+'?uploadType=resumable'
   const start=await request(endpoint,{method:id?'PATCH':'POST',headers:{...bearer(token),'Content-Type':'application/json','X-Upload-Content-Type':'application/json'},body:JSON.stringify(meta)})
   const url=new URL(start.headers.get('Location'))
   if(url.origin!=='https://www.googleapis.com')throw problem('Destino do envio inválido.')
-  const response=await request(url,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({version:1,record:copy})})
+  const response=await request(url,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({version:2,day,records})})
   if(!(await response.json()).id)throw problem('O Drive não confirmou o envio.')
  }
  // O próprio diário persistido é a fila. Só registramos o envio após confirmação.
@@ -114,13 +127,32 @@ const driveBackup=(()=>{
    show('Verificando backups…')
    const {token}=await auth('token')
    const remote=await files(token,folder)
-   for(const [i,r] of pending.entries()){
+   const days=[...new Set(pending.map(dayKey))]
+   for(const [i,day] of days.entries()){
     if(config.folder!==folder||data.testMode)return
-    const item=structuredClone(r),key=routeId(item),existing=remote.get(key)
-    show('Salvando no Drive · '+(i+1)+' de '+pending.length)
-    if(!existing||existing.stage==='start'&&!item.active)await upload(token,folder,item,existing?.id)
+    const items=structuredClone(routes().filter(r=>dayKey(r)===day))
+    if(!items.length)continue
+    show('Salvando dias no Drive · '+(i+1)+' de '+days.length)
+    const existing=remote.filter(f=>f.diario==='v2'&&f.day===day)
+    const merged=new Map()
+    for(const file of existing){
+     for(const record of await download(token,file)){
+      const key=routeId(record)
+      if(!merged.has(key)||!record.active)merged.set(key,record)
+     }
+    }
+    let changed=false
+    for(const item of items){
+     const key=routeId(item),prior=merged.get(key)
+     if(prior&&(!prior.active||item.active))continue
+     merged.set(key,await encodeRecord(item))
+     changed=true
+    }
+    if(changed)await upload(token,folder,day,[...merged.values()].sort((a,b)=>a.a.t-b.a.t),existing[0]?.id)
     if(config.folder!==folder)return
-    store({...config,last:Date.now(),sent:{...config.sent,[key]:stage(item)}})
+    const sent={...config.sent}
+    for(const item of items)sent[routeId(item)]=stage(item)
+    store({...config,last:Date.now(),sent})
    }
    paint()
   }catch(e){
@@ -131,10 +163,9 @@ const driveBackup=(()=>{
    if(again){again=false;sync()}
   }
  }
- async function decode(payload,key,stageName){
-  const r=payload.record
+ async function decode(r){
   const invalid=()=>problem('Backup inválido. Nenhum registro foi importado.')
-  if(payload.version!==1||!r?.a||!r.b||typeof r.route!=='string'||routeId(r)!==key||stage(r)!==stageName)throw invalid()
+  if(!r?.a||!r.b||typeof r.route!=='string')throw invalid()
   if(r.initialStops&&(!Array.isArray(r.initialStops)||r.initialStops.some(s=>typeof s!=='string')))throw invalid()
   if(r.gap!=null&&!Number.isFinite(r.gap))throw invalid()
   if(r.active)r.b={}
@@ -156,25 +187,39 @@ const driveBackup=(()=>{
   const {token}=await auth('token')
   const list=await files(token,config.folder)
   const local=new Set(data.history.map(routeId))
-  const missing=[...list].filter(([id])=>!local.has(id))
+  const missing=list.filter(f=>f.diario==='v2'||!local.has(f.route))
   if(!missing.length)return show('Nenhuma rota nova para importar nesta pasta.')
-  if(!confirm('Importar '+missing.length+' rota(s) com fotos? Os registros existentes serão mantidos.'))return paint()
+  if(!confirm('Verificar '+missing.length+' arquivo(s) e importar as rotas ausentes com fotos? Os registros existentes serão mantidos.'))return paint()
   const next=structuredClone(data)
-  for(const [i,[key,file]] of missing.entries()){
+  const active=new Map()
+  const sent={...config.sent}
+  let imported=0
+  for(const [i,file] of missing.entries()){
    show('Restaurando · '+(i+1)+' de '+missing.length)
-   const response=await request(api+'/'+encodeURIComponent(file.id)+'?alt=media',{headers:bearer(token)})
-   const r=await decode(await response.json(),key,file.stage)
-   if(r.active){
-    if(next.current.active)throw problem('Há mais de uma rota aberta na pasta. Nenhuma alteração foi feita.')
-    next.current=r
-   }else next.history.push(r)
+   for(const record of await download(token,file)){
+    const key=routeId(record)
+    if(local.has(key))continue
+    const r=await decode(record)
+    sent[key]=stage(r)
+    if(r.active)active.set(key,r)
+    else{
+     active.delete(key)
+     local.add(key)
+     next.history.push(r)
+     imported++
+    }
+   }
   }
+  if(active.size>1)throw problem('Há mais de uma rota aberta na pasta. Nenhuma alteração foi feita.')
+  if(active.size){next.current=active.values().next().value;imported++}
+  if(!imported)return show('Nenhuma rota nova para importar nesta pasta.')
   next.history.sort((a,b)=>b.b.t-a.b.t)
   const old=data
   data=next
   if(!await save()){data=old;throw problem('Espaço insuficiente para restaurar.')}
+  store({...config,sent})
   render('home')
-  show('Restauração concluída · '+missing.length+' rota(s)')
+  show('Restauração concluída · '+imported+' rota(s)')
   again=true
  }
  function action(id,fn){

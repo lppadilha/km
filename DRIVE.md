@@ -23,7 +23,7 @@ Use a URL de produção para entrar. O segredo fica no servidor. O navegador rec
 
 ## Uso e conferência
 
-Crie uma pasta privada no Drive. Em Configurações, conecte a conta, selecione a pasta e confirme. A primeira sincronização inclui o histórico real existente e pode usar bastante internet se houver fotos. Cada rota tem um arquivo JSON com fotos incorporadas. O retorno atualiza o arquivo da saída. A pasta não deve ser compartilhada com pessoas sem autorização.
+Crie uma pasta privada no Drive. Em Configurações, conecte a conta, selecione a pasta e confirme. A primeira sincronização inclui o histórico real existente e pode usar bastante internet se houver fotos. Cada dia tem um arquivo Fiorino-AAAA-MM-DD.json com as rotas e fotos da data de saída. Cada envio atualiza o arquivo diário inteiro. Os arquivos antigos por rota continuam disponíveis e podem ser restaurados sem duplicar rotas. A pasta não deve ser compartilhada com pessoas sem autorização.
 
 Enquanto estiver offline, mantenha os dados do site. O aplicativo tenta novamente ao abrir, voltar à tela, recuperar a conexão e periodicamente enquanto visível. Confira o status nas configurações e a presença dos arquivos no Drive antes de apagar qualquer dado. Não há garantia de envio com o app fechado. O app não monitora exclusões manuais de arquivos já enviados.
 

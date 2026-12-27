@@ -67,11 +67,11 @@ document.addEventListener('contextmenu',e=>{
  if(!e.target.closest('input,textarea,[contenteditable],img'))e.preventDefault()
 })
 function watchUpdates(reg){
- const sw=navigator.serviceWorker,button=document.getElementById('refresh')
+ const sw=navigator.serviceWorker,button=document.getElementById('settings')
  const mark=()=>{
   button.classList.add('pending')
-  button.title='Atualização disponível'
-  button.setAttribute('aria-label','Atualização disponível. Atualizar app')
+  button.title='Configurações · Recarregue a página para atualizar'
+  button.setAttribute('aria-label',button.title)
  }
  const observe=()=>{
   const worker=reg.installing
@@ -95,7 +95,7 @@ function watchUpdates(reg){
  document.addEventListener('visibilitychange',checkOnline)
  setInterval(checkOnline,15*60*1000)
  if(pageReloaded&&!appliedUpdate&&sw.controller){
-  if(document.readyState==='complete')refreshApp(true)
-  else window.addEventListener('load',()=>refreshApp(true),{once:true})
+  if(document.readyState==='complete')refreshApp()
+  else window.addEventListener('load',()=>refreshApp(),{once:true})
  }
 }

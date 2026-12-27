@@ -56,12 +56,8 @@ window.addEventListener('pagehide',()=>{
  if(document.querySelector('#record'))sessionStorage.setItem('resumeForm','1')
  else if(!sessionStorage.getItem('updated'))sessionStorage.removeItem('resumeForm')
 })
-async function refreshApp(automatic=false){
- const button=document.getElementById('refresh')
- if(button.classList.contains('busy'))return
- button.classList.add('busy')
- button.disabled=true
- if(!automatic)notice('Buscando atualizações…')
+async function refreshApp(){
+ const button=document.getElementById('settings')
  try{
   const sw=navigator.serviceWorker
   const registration=await sw.getRegistration()
@@ -77,16 +73,13 @@ async function refreshApp(automatic=false){
     sw.addEventListener('controllerchange',()=>{clearTimeout(timer);ok()},{once:true})
    })
   }
-  if(button.classList.contains('pending')||worker||previous!==sw.controller||(!automatic&&['127.0.0.1','localhost'].includes(location.hostname))){
+  if(button.classList.contains('pending')||worker||previous!==sw.controller){
    sessionStorage.setItem('updated','1')
    if(document.querySelector('#record'))sessionStorage.setItem('resumeForm','1')
    location.reload()
-  }else if(!automatic)notice('Você já está na versão mais recente.')
+  }
  }catch{
-  if(!automatic)notice('Não foi possível atualizar. Confira a conexão e tente novamente.')
- }finally{
-  button.disabled=false
-  button.classList.remove('busy')
+  if(button.classList.contains('pending'))notice('Atualização pendente. Recarregue novamente quando estiver online.')
  }
 }
 if(sessionStorage.getItem('updated')){
