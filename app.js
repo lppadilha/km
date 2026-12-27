@@ -9,7 +9,7 @@ const deliveries=n=>n+' entrega'+(n===1?'':'s')
 const bars=n=>n+' barra'+(n===1?'':'s')+(n===1?' · reserva':'')
 const level=p=>p.bars==null?p.f+'%':bars(p.bars)
 const info=p=>km(p.k)+' · '+level(p)
-const gap=r=>r.gap==null?'':km(r.gap)+' desde o retorno anterior'
+const gap=r=>r.gap==null?'':km(r.gap)+' de outros desde o retorno anterior'
 function fuel({a,b}){
  if(a.bars==null&&b.bars==null)return 'Variação do marcador: '+(b.f-a.f)+' pontos percentuais'
  if(a.bars==null||b.bars==null)return 'Combustível: '+level(a)+' → '+level(b)
@@ -71,12 +71,54 @@ function nav(page,active){
  $('nav').innerHTML=[['home','home','Painel'],['form',active?'return':'plus',active?'Retorno':'Saída'],['history','history','Histórico']].map(([id,key,label])=>`<button class="menu-item ${name===id?'menu-item-active':''}" onclick="render('${id}')">${icon(key)}${label}</button>`).join('')
  $('#heading').textContent=({home:'Painel',history:'Histórico',form:active?'Retorno':'Saída'})[name]
 }
-function monthly(history){
- const months=[...new Set([monthKey(Date.now()),...history.map(r=>monthKey(r.b.t))])].sort((a,b)=>b-a)
- const rows=history.filter(r=>monthKey(r.b.t)===month)
- const metrics=[['box','Entregas',rows.reduce((n,r)=>n+count(r),0)],['route','Rotas',rows.length],['road','Km em rota',rows.reduce((s,r)=>s+(r.b.k-r.a.k),0)]]
- return `<div class="line"><h2>Resumo mensal</h2><div class="select">${icon('calendar')}<select aria-label="Mês do retorno" id="month" onchange="month=+this.value;$('#monthly').innerHTML=monthly(data.history)">${months.map(m=>`<option value="${m}" ${m===month?'selected':''}>${new Date(Math.floor(m/12),m%12,1).toLocaleDateString('pt-BR',{month:'short',year:'numeric'}).replace(' de ',' ')}</option>`).join('')}</select></div></div>
- <div class="metrics">${metrics.map(([key,label,value])=>`<section class="rounded-2xl border border-gray-200 bg-white p-5 metric"><i>${icon(key)}</i><span>${label}</span><strong>${value.toLocaleString('pt-BR')}</strong></section>`).join('')}</div>`
+let period='month',anchor=Date.now()
+function startOf(t,unit){
+ const d=new Date(t)
+ d.setHours(0,0,0,0)
+ if(unit==='month')d.setDate(1)
+ if(unit==='week')d.setDate(d.getDate()-(d.getDay()+6)%7)
+ return +d
+}
+function periodLabel(t,unit){
+ const d=new Date(t)
+ if(unit==='month')return d.toLocaleDateString('pt-BR',{month:'long',year:'numeric'})
+ if(unit==='day')return d.toLocaleDateString('pt-BR')
+ const end=new Date(t);end.setDate(end.getDate()+6)
+ return d.toLocaleDateString('pt-BR')+' – '+end.toLocaleDateString('pt-BR')
+}
+function intervals(history,current){
+ const list=[]
+ function compare(r,prev){
+ if(!prev||!r.a.t)return
+ const distance=r.a.k-prev.b.k
+ if(distance>=0)list.push({from:prev.b,to:r.a,distance})
+ }
+ if(current.active)compare(current,history[0])
+ history.forEach((r,i)=>compare(r,history[i+1]))
+ return list
+}
+function totals(history,other,unit,t){
+ const key=startOf(t,unit)
+ const rows=history.filter(r=>startOf(r.b.t,unit)===key)
+ const gaps=other.filter(x=>startOf(x.to.t,unit)===key)
+ return {rows,gaps,stops:rows.reduce((n,r)=>n+count(r),0),mine:rows.reduce((n,r)=>n+(r.b.k-r.a.k),0),others:gaps.reduce((n,x)=>n+x.distance,0)}
+}
+function report(full){
+ const unit=full?period:'month',at=full?anchor:new Date(Math.floor(month/12),month%12,1).getTime()
+ const h=data.history,other=intervals(h,data.current)
+ const dates=[at,Date.now(),...h.map(r=>r.b.t),...other.map(x=>x.to.t)]
+ const options=[...new Set(dates.map(t=>startOf(t,unit)))].sort((a,b)=>b-a)
+ const current=startOf(at,unit)
+ const {rows,gaps,stops,mine,others}=totals(h,other,unit,at)
+ const metrics=[['box','Entregas',stops],['route','Rotas',rows.length],['road','Meus km',mine],['van','Km de outros',others]]
+ return `<div class="report">
+ ${full?`<div class="periods">${[['day','Diário'],['week','Semanal'],['month','Mensal']].map(([key,name])=>`<button aria-pressed="${unit===key}" onclick="period='${key}';limit=15;render('history')">${name}</button>`).join('')}</div>`:''}
+ <div class="line"><h2>${full?'Resumo':'Resumo mensal'}</h2><div class="select">${icon('calendar')}<select aria-label="Período" onchange="${full?"anchor=+this.value;limit=15;render('history')":"month=monthKey(+this.value);$('#monthly').innerHTML=report(false)"}">${options.map(t=>`<option value="${t}" ${t===current?'selected':''}>${periodLabel(t,unit)}</option>`).join('')}</select></div></div>
+ <div class="metrics">${metrics.map(([key,label,value])=>`<section class="metric"><i>${icon(key)}</i><span>${label}</span><strong>${value.toLocaleString('pt-BR')}</strong></section>`).join('')}</div>
+ ${full?`<details class="intervals"><summary>Km de outros · ${km(others)}</summary>
+ <p>Diferença entre o último retorno e a próxima saída, contada na data dessa saída. O hodômetro não identifica o motorista.</p>
+ ${gaps.map(x=>`<div class="interval"><div><small>Retorno · ${date(x.from)}</small><br><small>Saída · ${date(x.to)}</small><br>${km(x.from.k)} → ${km(x.to.k)}</div><b>${km(x.distance)}</b></div>`).join('')||'<small>Sem leituras para comparar neste período.</small>'}</details><small>Suas rotas, entregas e distâncias são contadas no retorno. Semanas de segunda a domingo.</small>`:''}
+ </div>${full?routes(rows,true):''}`
 }
 function gauge(p,previous){
  const n=p.bars
@@ -122,8 +164,8 @@ function photo(p){
 function stops(r){return `<section><div class="line"><label for="route">${icon('pin')}Destinos</label><b id="counter">${deliveries(count(r))}</b></div><textarea id="route">${esc(r.route)}</textarea><small>Uma entrega por linha. ${r.active?'Remova os locais que não visitou.':'A lista é salva automaticamente.'}</small></section>`}
 const back='<button class="plain" onclick="render()">'+icon('back')+' Painel</button>'
 function routes(h,full){
- return `<section class="recent"><div class="line"><h2>${full?'Histórico de rotas':'Últimas rotas'}</h2>${h.length?full?`<button id="export" onclick="exportZip()">${icon('download')} Exportar ZIP</button>`:`<button class="plain" onclick="render('history')">Ver todas ${icon('right')}</button>`:''}</div>
- ${h.length?h.slice(0,full?limit:4).map((item,i)=>`<button class="row" onclick="render(${i})"><i>${icon('route')}</i><span><b>${esc(places(item).join(' · '))}</b><small>${date(item.a)} · ${deliveries(count(item))}</small></span><strong>${summary(item).split(' · ')[0]}<small>${summary(item).split(' · ')[1]}</small></strong>${icon('right')}</button>`).join(''):`<div class="empty"><i>${icon('route')}</i><b>Nenhuma rota concluída</b><small>Ao registrar o retorno, sua rota aparecerá aqui.</small></div>`}
+ return `<section class="recent"><div class="line"><h2>${full?'Rotas do período':'Últimas rotas'}</h2>${data.history.length?full?`<button id="export" onclick="exportZip()">${icon('download')} Exportar tudo</button>`:`<button class="plain" onclick="render('history')">Ver todas ${icon('right')}</button>`:''}</div>
+ ${h.length?h.slice(0,full?limit:4).map((item,i)=>`<button class="row" onclick="render(${data.history.indexOf(item)})"><i>${icon('route')}</i><span><b>${esc(places(item).join(' · '))}</b><small>${date(item.a)} · ${deliveries(count(item))}</small></span><strong>${summary(item).split(' · ')[0]}<small>${summary(item).split(' · ')[1]}</small></strong>${icon('right')}</button>`).join(''):`<div class="empty"><i>${icon('route')}</i><b>Nenhuma rota concluída${full?' no período':''}</b><small>Ao registrar o retorno, sua rota aparecerá aqui.</small></div>`}
  ${full&&h.length>limit?`<button onclick="limit+=15;render('history')">Mostrar mais</button>`:''}</section>`
 }
 function home(r,h,last){
@@ -132,7 +174,7 @@ function home(r,h,last){
  <p>${r.active?info(r.a)+'<br>Saída em '+date(r.a)+'<br>'+gap(r):last?'Último retorno · '+km(last.b.k)+'<br>'+date(last.b):'Pronto para a próxima entrega?'}</p>
  <button class="primary" onclick="render('form')">${icon(r.active?'return':'plus')}${r.active?'Registrar retorno':r.a.t||r.a.k?'Continuar saída':'Registrar saída'}</button></section>
  ${r.active?!r.a.file?stops(r):'<div class="grid">'+stops(r)+'<section><h2>Painel na saída</h2>'+photo(r.a)+'</section></div>':''}
- <div id="monthly">${monthly(h)}</div>${routes(h,false)}`
+ <div id="monthly">${report(false)}</div>${routes(h,false)}`
 }
 function form(r,p,last){
  return `<form id="record" class="${r.active?'arrival':'departure'}">
@@ -155,14 +197,15 @@ function detail(item){
 function render(page='home'){
  urls.forEach(u=>URL.revokeObjectURL(u));urls=[]
  const {current:r,history:h}=data,last=h[0],p=r.active?r.b:r.a
+ lock(false)
  nav(page,r.active)
- app.innerHTML=(page==='history'?routes(h,true):page==='home'?home(r,h,last):page==='form'?form(r,p,last):detail(h[page]))+'<footer><small>Dados salvos só neste navegador. Exporte antes de limpar os dados do site.</small></footer>'
+ app.innerHTML=(page==='history'?report(true):page==='home'?home(r,h,last):page==='form'?form(r,p,last):detail(h[page]))+'<footer><small>Dados salvos só neste navegador. Exporte antes de limpar os dados do site.</small></footer>'
  scrollTo(0,0)
  if($('#route'))$('#route').oninput=e=>{r.route=e.target.value;$('#counter').textContent=deliveries(count(r));save()}
  if(page!=='form')return
  function distance(){
  const prev=r.active?r.a:last?.b
- $('#distance').textContent=p.k&&prev&&+p.k>=+prev.k?km(p.k-prev.k)+(r.active?' nesta rota':' desde o retorno anterior'):''
+ $('#distance').textContent=p.k&&prev&&+p.k>=+prev.k?km(p.k-prev.k)+(r.active?' nesta rota' :' de outros desde o retorno anterior'):''
  }
  distance()
  $('#k').oninput=e=>{p.k=e.target.value;distance();save()}
@@ -211,7 +254,7 @@ function render(page='home'){
  lock(true)
  const old=structuredClone(data),finish=r.active
  if(!p.file)p.t=Date.now()
- if(finish){r.active=false;r.deliveries=count(r);r.route=places(r).join('\n');month=monthKey(r.b.t);h.unshift(r);data.current=draft()}else r.active=true
+ if(finish){r.active=false;r.deliveries=count(r);r.route=places(r).join('\n');anchor=r.b.t;month=monthKey(r.b.t);h.unshift(r);data.current=draft()}else{r.active=true;anchor=r.a.t;month=monthKey(r.a.t)}
  if(await save()){render(finish?0:'home');navigator.storage?.persist?.().catch(()=>{})}
  else{data=old;render('form')}
  }
@@ -238,6 +281,7 @@ async function exportZip(){
  if(offset>4290000000||central.length>65535)throw Error()
  }
  const rows=data.history.slice()
+ if(data.current.active&&data.current.gap!=null)await add('Intervalo-atual.txt',new Blob([date(data.current.a)+' '+gap(data.current)]))
  for(const [i,r] of rows.entries()){
  const folder='Rota-'+(rows.length-i)+'/'
  for(const [key,label] of [['a','Saida'],['b','Retorno']]){
@@ -252,5 +296,5 @@ async function exportZip(){
  a.href=URL.createObjectURL(new Blob([...parts,...central,end],{type:'application/zip'}));a.download='Fiorino-'+rows.length+'-rotas.zip';a.click()
  setTimeout(()=>URL.revokeObjectURL(a.href),60000)
  }catch{alert('Não foi possível exportar. Confira o espaço e o limite de 4 GB.')}
- finally{btn.disabled=false;btn.innerHTML=icon('download')+' Exportar ZIP'}
+ finally{btn.disabled=false;btn.innerHTML=icon('download')+' Exportar tudo'}
 }

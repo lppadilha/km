@@ -215,3 +215,17 @@ dialog{background:var(--card);border:none;border-radius:16px;padding:16px}dialog
 @media(min-width:751px){.hero:before{background-size:52% auto}}
 .dark .meter{color:black}.gauge .tank svg{fill:black}
 .segment.hint:before,.empty-tank.hint{background:#d0d5dd}#k::placeholder{color:#98a2b3;opacity:1}
+.metrics{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.metric{padding:18px;gap:0 10px}
+.metric:nth-child(4) i{background:#f4ebff;color:#7839c6}
+.periods{display:flex;padding:4px;border-radius:12px;background:var(--soft);margin-bottom:16px}
+.periods button{flex:1;background:transparent;box-shadow:none;border:0;padding:8px;min-height:38px;color:var(--muted)}
+.periods [aria-pressed=true]{background:var(--card);color:var(--accent);box-shadow:var(--shadow-theme-xs)}
+.intervals{margin:14px 0 8px;padding:15px 18px;background:var(--card);border-radius:14px;border:1px solid var(--line)}
+.intervals summary{cursor:pointer;font-weight:550}
+.intervals p{font-size:14px}
+.interval{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:12px 0}
+.interval b{white-space:nowrap}
+@media(max-width:1180px){.metric{padding:14px}.metric i{width:36px;height:36px}}
+@media(max-width:800px){.metrics{grid-template-columns:1fr 1fr;gap:10px}.metric{display:grid;grid-template-columns:auto 1fr;gap:0 9px}.metric i{margin:0}.metric strong{font-size:22px}.metric span{font-size:13px}.recent .line button{padding:8px;min-height:38px}}
+@media(max-width:380px){.metric{padding:11px 8px}.metric i{width:29px;height:32px}.metric span{font-size:12px}.report .select select{font-size:12px}}
