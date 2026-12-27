@@ -282,7 +282,7 @@ function form(r,p,last){
  <div class="uploads"><button type="button" onclick="$('#camera').click()">${icon('camera')}Abrir câmera</button><input type="file" accept="image/*" capture="environment" id="camera" hidden>
  <button type="button" onclick="$('#file').click()">${icon('photo')}Escolher foto</button><input type="file" accept="image/*" id="file" hidden></div>
  <button type="button" class="plain" id="removePhoto" style="display:${p.file?'flex':'none'}">Remover foto</button>
- <small>Foto opcional. Sem foto, vale a hora da confirmação.</small>
+ <small>Foto opcional. Sem foto, vale a hora do registro.</small>
  <div class="instruments"><div><label for="k">Hodômetro ${r.active?'final':'inicial'} (km)</label><div class="km-control"><input id="k" required inputmode="numeric" pattern="[0-9]{1,7}" maxlength="7" value="${esc(p.k||'')}" placeholder="${r.active?esc(r.a.k):'Sem pontos'}">${grip('kmGrip','quilometragem')}</div>
  <div id="distance"></div></div>
  <div class="fuel"><strong>Combustível</strong><div class="adjust"><div id="gauge">${gauge(p,r.active?r.a.bars:undefined)}</div>
@@ -365,10 +365,9 @@ function render(page='home'){
  if(prev&&+p.k<+prev.k)return alert('Hodômetro abaixo da leitura anterior.')
  if(prev&&stamp<prev.t)return alert('Confira o relógio do aparelho e o horário do registro anterior.')
  if(!r.active&&last)r.gap=p.k-last.b.k
- if(!confirm([r.active?'Concluir rota?':'Iniciar rota?',p.file?date(p):'Sem foto · horário da confirmação',info(p),r.active?summary({...r,b:{...p,t:stamp}})+'\n'+fuel(r):'',deliveries(count(r)),places(r).join("\n")].join('\n')))return
  lock(true)
  const old=structuredClone(data),finish=r.active
- if(!p.file)p.t=Date.now()
+ if(!p.file)p.t=stamp
  if(finish){r.active=false;r.deliveries=count(r);r.route=places(r).join('\n');anchor=r.b.t;h.unshift(r);data.current=draft()}else{r.active=true;anchor=r.a.t}
  if(await save()){render(finish?0:'home');navigator.storage?.persist?.().catch(()=>{})}
  else{data=old;render('form')}
