@@ -293,6 +293,8 @@ input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text;-webk
 #pickPeriod svg{width:17px;color:var(--accent)}
 #pickPeriod svg:last-child,.cal-heading svg{transform:rotate(90deg);width:14px;color:var(--muted)}
 #calendar{color:var(--text);width:min(406px,94vw);max-height:92dvh;padding:20px;border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow-theme-xl)}
+html:has(#calendar[open]){overflow:hidden;overscroll-behavior:none}
+#calendar{overflow-y:auto;overscroll-behavior:contain}
 #calendar button{padding:0;min-height:40px;box-shadow:none}
 #calendar .line{padding-bottom:12px;border-bottom:1px solid var(--line)}
 #calendar [data-action=close]{width:38px;color:var(--muted);background:var(--soft);border-radius:50%}
