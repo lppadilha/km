@@ -51,6 +51,7 @@ function openDiary(test,initial=false){
   period='month'
   render(initial&&sessionStorage.getItem('resumeForm')?'form':'home')
   sessionStorage.removeItem('resumeForm')
+  if(!test)window.syncDrive?.()
   if(!initial)notice(test?'Modo teste ativado.':'Seus registros estão de volta.')
  }
 }

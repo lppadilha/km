@@ -346,3 +346,11 @@ dialog[open]{overflow-y:auto;overscroll-behavior:contain}
 #jumpYear input{margin:0;min-width:0}
 #jumpYear button{width:60px}
 @media(max-width:400px){#calendar{padding:14px}#pickPeriod{font-size:12px;padding:6px 8px;gap:5px}.cal-grid{gap:6px}}
+#drivePanel{border-top:1px solid var(--line);padding:16px 0;overflow-wrap:anywhere}
+#drivePanel small{display:block;margin-top:4px}
+#drivePanel button{width:100%;margin-top:9px;min-height:42px}
+#drivePanel button:not(.plain){background:var(--tint);color:var(--accent);border:none}
+#drivePanel [hidden]{display:none}
+#driveFolder{margin:10px 0 0;font-weight:550}
+#driveStatus{color:var(--accent)}
+html.picking{overflow:hidden;overscroll-behavior:none}

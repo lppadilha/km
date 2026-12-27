@@ -12,7 +12,17 @@
 <div class="line"><h2 id="prefsTitle">Configurações</h2><button class="plain" aria-label="Fechar configurações" id="closePrefs">✕</button></div>
 <label class="setting"><span>Modo escuro<small>Usar cores escuras no aplicativo.</small></span><input role="switch" type="checkbox" id="darkMode"></label>
 <label class="setting"><span>Modo teste<small>Explore rotas e entregas fictícias. Desative para voltar aos seus registros.</small></span><input role="switch" type="checkbox" id="testMode"></label>
+<div id="drivePanel">
+<strong>Backup no Google Drive</strong>
+<small>Ao iniciar e finalizar rotas · sem dados de teste</small>
+<p id="driveFolder" hidden></p><small id="driveStatus" role="status"></small>
+<button id="driveLogin">Conectar Google Drive</button>
+<div id="driveActions" hidden>
+<button id="drivePick">Selecionar pasta de backup</button>
+<button id="driveRestore" hidden>Restaurar desta pasta</button>
+<button class="plain" id="driveLogout">Desconectar neste aparelho</button>
+</div></div>
 <button class="primary" id="donePrefs">Concluir</button>
 </dialog>
 <dialog id="calendar" aria-labelledby="calTitle"></dialog>
-<div role="status" id="notice" hidden></div><script src="controls.js"></script><script src="excel.js"></script><script src="settings.js"></script><script src="calendar.js"></script><script src="app.js"></script></body></html>
+<div role="status" id="notice" hidden></div><script src="controls.js"></script><script src="excel.js"></script><script src="settings.js"></script><script src="calendar.js"></script><script src="app.js"></script><script src="drive.js"></script></body></html>

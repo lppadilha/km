@@ -424,7 +424,7 @@ function render(page='home'){
  const old=structuredClone(data),finish=r.active
  if(!p.file)p.t=stamp
  if(finish){r.active=false;r.deliveries=count(r);r.route=places(r).join('\n');anchor=r.b.t;h.unshift(r);data.current=draft()}else{r.initialStops=places(r);r.active=true;anchor=r.a.t}
- if(await save()){render(finish?0:'home');navigator.storage?.persist?.().catch(()=>{})}
+ if(await save()){window.syncDrive?.();render(finish?0:'home');navigator.storage?.persist?.().catch(()=>{})}
  else{data=old;render('form')}
  }
 }
