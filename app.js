@@ -16,8 +16,6 @@ function fuel({a,b}){
  const d=b.bars-a.bars
  return 'Variação: '+(d>0?'+':'')+d+(Math.abs(d)===1?' barra':' barras')
 }
-const monthKey=t=>{const d=new Date(t);return d.getFullYear()*12+d.getMonth()}
-let month=monthKey(Date.now())
 // TailAdmin Free HTML dashboard, adapted for offline routes. See LICENSE-TailAdmin.txt.
 const paths={
  home:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
@@ -105,22 +103,21 @@ function totals(history,other,unit,t){
  return {rows,gaps,stops:rows.reduce((n,r)=>n+count(r),0),mine:rows.reduce((n,r)=>n+(r.b.k-r.a.k),0),others:gaps.reduce((n,x)=>n+x.distance,0)}
 }
 function report(full){
- const unit=full?period:'month',at=full?anchor:new Date(Math.floor(month/12),month%12,1).getTime()
- const h=data.history,other=intervals(h,data.current)
- const dates=[at,Date.now(),...h.map(r=>r.b.t),...other.map(x=>x.to.t)]
+ const unit=full?period:'day',at=full?anchor:Date.now()
+ const h=data.history,other=full?intervals(h,data.current):[]
+ const dates=full?[at,Date.now(),...h.map(r=>r.b.t),...other.map(x=>x.to.t)]:[]
  const options=[...new Set(dates.map(t=>startOf(t,unit)))].sort((a,b)=>b-a)
  const current=startOf(at,unit)
- const {rows,gaps,stops,mine,others}=totals(h,other,unit,at)
- const metrics=[['box','Entregas',stops],['route','Rotas',rows.length],['road','Meus km',mine],['van','Km de outros',others]]
+ const {rows,stops,mine,others}=totals(h,other,unit,at)
+ const metrics=[['box','Entregas',stops],['route','Rotas',rows.length],['road','Meus km',mine]]
+ if(full)metrics.push(['van','Km de outros',others])
  return `<div class="report">
  ${full?`<div class="periods">${[['day','Diário'],['week','Semanal'],['month','Mensal']].map(([key,name])=>`<button aria-pressed="${unit===key}" onclick="period='${key}';limit=15;render('history')">${name}</button>`).join('')}</div>`:''}
- <div class="line"><h2>${full?'Resumo':'Resumo mensal'}</h2><div class="select">${icon('calendar')}<select aria-label="Período" onchange="${full?"anchor=+this.value;limit=15;render('history')":"month=monthKey(+this.value);$('#monthly').innerHTML=report(false)"}">${options.map(t=>`<option value="${t}" ${t===current?'selected':''}>${periodLabel(t,unit)}</option>`).join('')}</select></div></div>
+ ${full?`<div class="line"><h2>Resumo</h2><div class="select">${icon('calendar')}<select aria-label="Período" onchange="anchor=+this.value;limit=15;render('history')">${options.map(t=>`<option value="${t}" ${t===current?'selected':''}>${periodLabel(t,unit)}</option>`).join('')}</select></div></div>`:'<h2>Resumo de hoje</h2>'}
  <div class="metrics">${metrics.map(([key,label,value])=>`<section class="metric"><i>${icon(key)}</i><span>${label}</span><strong>${value.toLocaleString('pt-BR')}</strong></section>`).join('')}</div>
  ${unit==='month'?`<button class="primary excel" onclick="exportMonth(this,${current})">${icon('download')}Exportar mês em Excel</button>`:''}
- ${full?`<details class="intervals"><summary>Km de outros · ${km(others)}</summary>
- <p>Diferença entre o último retorno e a próxima saída, contada na data dessa saída. O hodômetro não identifica o motorista.</p>
- ${gaps.map(x=>`<div class="interval"><div><small>Retorno · ${date(x.from)}</small><br><small>Saída · ${date(x.to)}</small><br>${km(x.from.k)} → ${km(x.to.k)}</div><b>${km(x.distance)}</b></div>`).join('')||'<small>Sem leituras para comparar neste período.</small>'}</details><small>Suas rotas, entregas e distâncias são contadas no retorno. Semanas de segunda a domingo.</small>`:''}
- </div>${full?routes(rows,true):''}`
+ ${full?'<small>As rotas e entregas contam na data do retorno. Os km de outros contam na próxima saída.</small>':''}
+ </div>${routes(rows,full)}`
 }
 function gauge(p,previous){
  const n=p.bars
@@ -166,17 +163,17 @@ function photo(p){
 function stops(r){return `<section><div class="line"><label for="route">${icon('pin')}Destinos</label><b id="counter">${deliveries(count(r))}</b></div><textarea id="route">${esc(r.route)}</textarea><small>Uma entrega por linha. ${r.active?'Remova os locais que não visitou.':'A lista é salva automaticamente.'}</small></section>`}
 const back='<button class="plain" onclick="render()">'+icon('back')+' Painel</button>'
 function routes(h,full){
- return `<section class="recent"><div class="line"><h2>${full?'Rotas do período':'Últimas rotas'}</h2>${data.history.length?full?`<button id="export" onclick="exportZip()">${icon('download')} ZIP completo</button>`:`<button class="plain" onclick="render('history')">Ver todas ${icon('right')}</button>`:''}</div>
- ${h.length?h.slice(0,full?limit:4).map((item,i)=>`<button class="row" onclick="render(${data.history.indexOf(item)})"><i>${icon('route')}</i><span><b>${esc(places(item).join(' · '))}</b><small>${date(item.a)} · ${deliveries(count(item))}</small></span><strong>${summary(item).split(' · ')[0]}<small>${summary(item).split(' · ')[1]}</small></strong>${icon('right')}</button>`).join(''):`<div class="empty"><i>${icon('route')}</i><b>Nenhuma rota concluída${full?' no período':''}</b><small>Ao registrar o retorno, sua rota aparecerá aqui.</small></div>`}
+ return `<section class="recent"><div class="line"><h2>${full?'Rotas do período':'Rotas de hoje'}</h2>${!full&&data.history.length?`<button class="plain" onclick="render('history')">Ver todas ${icon('right')}</button>`:''}</div>
+ ${h.length?h.slice(0,full?limit:h.length).map((item,i)=>`<button class="row" onclick="render(${data.history.indexOf(item)})"><i>${icon('route')}</i><span><b>${esc(places(item).join(' · '))}</b><small>${date(item.a)} · ${deliveries(count(item))}</small></span><strong>${summary(item).split(' · ')[0]}<small>${summary(item).split(' · ')[1]}</small></strong>${icon('right')}</button>`).join(''):`<div class="empty"><i>${icon('route')}</i><b>Nenhuma rota concluída${full?' no período':' hoje'}</b><small>Ao registrar o retorno, sua rota aparecerá aqui.</small></div>`}
  ${full&&h.length>limit?`<button onclick="limit+=15;render('history')">Mostrar mais</button>`:''}</section>`
 }
 function home(r,h,last){
  return `<section class="hero ${r.active?'returning':''}"><div class="state">${r.active?'Em andamento':'Disponível'}</div>
  <h1>${r.active?'Rota em andamento':'Fiat Fiorino'}</h1>
- <p>${r.active?info(r.a)+'<br>Saída em '+date(r.a)+'<br>'+gap(r):last?'Último retorno · '+km(last.b.k)+'<br>'+date(last.b):'Pronto para a próxima entrega?'}</p>
+ <p>${r.active?info(r.a)+'<br>Saída em '+date(r.a):last?'Último retorno · '+km(last.b.k)+'<br>'+date(last.b):'Pronto para a próxima entrega?'}</p>
  <button class="primary" onclick="render('form')">${icon(r.active?'return':'plus')}${r.active?'Registrar retorno':r.a.t||r.a.k?'Continuar saída':'Registrar saída'}</button></section>
  ${r.active?!r.a.file?stops(r):'<div class="grid">'+stops(r)+'<section><h2>Painel na saída</h2>'+photo(r.a)+'</section></div>':''}
- <div id="monthly">${report(false)}</div>${routes(h,false)}`
+ <div id="today">${report(false)}</div>`
 }
 function form(r,p,last){
  return `<form id="record" class="${r.active?'arrival':'departure'}">
@@ -207,7 +204,7 @@ function render(page='home'){
  if(page!=='form')return
  function distance(){
  const prev=r.active?r.a:last?.b
- $('#distance').textContent=p.k&&prev&&+p.k>=+prev.k?km(p.k-prev.k)+(r.active?' nesta rota' :' de outros desde o retorno anterior'):''
+ $('#distance').textContent=p.k&&prev&&+p.k>=+prev.k?(r.active?km(p.k-prev.k)+' nesta rota':''):''
  }
  distance()
  $('#k').oninput=e=>{p.k=e.target.value;distance();save()}
@@ -266,51 +263,26 @@ function render(page='home'){
  if(prev&&+p.k<+prev.k)return alert('Hodômetro abaixo da leitura anterior.')
  if(prev&&stamp<prev.t)return alert('Confira o relógio do aparelho e o horário do registro anterior.')
  if(!r.active&&last)r.gap=p.k-last.b.k
- if(!confirm([r.active?'Concluir rota?':'Iniciar rota?',p.file?date(p):'Sem foto · horário da confirmação',info(p),r.active?summary({...r,b:{...p,t:stamp}})+'\n'+fuel(r):gap(r),deliveries(count(r)),places(r).join("\n")].join('\n')))return
+ if(!confirm([r.active?'Concluir rota?':'Iniciar rota?',p.file?date(p):'Sem foto · horário da confirmação',info(p),r.active?summary({...r,b:{...p,t:stamp}})+'\n'+fuel(r):'',deliveries(count(r)),places(r).join("\n")].join('\n')))return
  lock(true)
  const old=structuredClone(data),finish=r.active
  if(!p.file)p.t=Date.now()
- if(finish){r.active=false;r.deliveries=count(r);r.route=places(r).join('\n');anchor=r.b.t;month=monthKey(r.b.t);h.unshift(r);data.current=draft()}else{r.active=true;anchor=r.a.t;month=monthKey(r.a.t)}
+ if(finish){r.active=false;r.deliveries=count(r);r.route=places(r).join('\n');anchor=r.b.t;h.unshift(r);data.current=draft()}else{r.active=true;anchor=r.a.t}
  if(await save()){render(finish?0:'home');navigator.storage?.persist?.().catch(()=>{})}
  else{data=old;render('form')}
  }
 }
 function lock(flag){document.querySelectorAll('button,input,textarea').forEach(el=>el.disabled=flag)}
 app.onclick=e=>{if(e.target.matches('.preview')){$('dialog img').src=e.target.src;$('dialog').showModal()}}
-async function exportZip(){
- const btn=$('#export')
- btn.disabled=true;btn.textContent='Preparando…'
- try{
- const enc=new TextEncoder(),parts=[],central=[]
- let offset=0
- const u16=x=>[x&255,x>>>8&255],u32=x=>[...u16(x),...u16(x>>>16)],bytes=a=>new Uint8Array(a)
- const table=Array.from({length:256},(_,i)=>{for(let j=0;j<8;j++)i=(i>>>1)^((i&1)?0xedb88320:0);return i})
- async function add(path,blob){
- const name=enc.encode(path),size=blob.size
- let crc=-1
- for(const b of new Uint8Array(await blob.arrayBuffer()))crc=(crc>>>8)^table[(crc^b)&255]
- const common=[20,0,0,8,0,0,0,0,33,0,...u32(~crc),...u32(size),...u32(size),...u16(name.length),0,0]
- const head=bytes([80,75,3,4,...common,...name])
- parts.push(head,blob)
- central.push(bytes([80,75,1,2,20,0,...common,...Array(10).fill(0),...u32(offset),...name]))
- offset+=head.length+size
- if(offset>4290000000||central.length>65535)throw Error()
- }
- const rows=data.history.slice()
- if(data.current.active&&data.current.gap!=null)await add('Intervalo-atual.txt',new Blob([date(data.current.a)+' '+gap(data.current)]))
- for(const [i,r] of rows.entries()){
- const folder='Rota-'+(rows.length-i)+'/'
- for(const [key,label] of [['a','Saida'],['b','Retorno']]){
- if(!r[key].file)continue
- const f=r[key].file,ext=({'image/png':'png','image/jpeg':'jpg','image/webp':'webp','image/heic':'heic'})[f.type]||'img'
- await add(folder+label+'.'+ext,f)
- }
- await add(folder+'Resumo.txt',new Blob([[summary(r),gap(r),fuel(r),deliveries(count(r)),'Saída '+date(r.a)+' '+info(r.a)+(r.a.file?'':' · Sem foto'),'Retorno '+date(r.b)+' '+info(r.b)+(r.b.file?'':' · Sem foto'),'Destinos',r.route].join('\r\n')]))
- }
- const entries=u16(central.length),end=bytes([80,75,5,6,0,0,0,0,...entries,...entries,...u32(central.reduce((n,b)=>n+b.length,0)),...u32(offset),0,0])
- const a=document.createElement('a')
- a.href=URL.createObjectURL(new Blob([...parts,...central,end],{type:'application/zip'}));a.download='Fiorino-'+rows.length+'-rotas.zip';a.click()
- setTimeout(()=>URL.revokeObjectURL(a.href),60000)
- }catch{alert('Não foi possível exportar. Confira o espaço e o limite de 4 GB.')}
- finally{btn.disabled=false;btn.innerHTML=icon('download')+' ZIP completo'}
+
+function refreshToday(){
+ const today=$('#today')
+ if(today)today.innerHTML=report(false)
 }
+function scheduleDay(){
+ const next=new Date()
+ next.setHours(24,0,0,0)
+ setTimeout(()=>{refreshToday();scheduleDay()},Math.max(1000,next-Date.now()+100))
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshToday()})
+scheduleDay()

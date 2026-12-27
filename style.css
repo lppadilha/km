@@ -221,11 +221,6 @@ dialog{background:var(--card);border:none;border-radius:16px;padding:16px}dialog
 .periods{display:flex;padding:4px;border-radius:12px;background:var(--soft);margin-bottom:16px}
 .periods button{flex:1;background:transparent;box-shadow:none;border:0;padding:8px;min-height:38px;color:var(--muted)}
 .periods [aria-pressed=true]{background:var(--card);color:var(--accent);box-shadow:var(--shadow-theme-xs)}
-.intervals{margin:14px 0 8px;padding:15px 18px;background:var(--card);border-radius:14px;border:1px solid var(--line)}
-.intervals summary{cursor:pointer;font-weight:550}
-.intervals p{font-size:14px}
-.interval{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:12px 0}
-.interval b{white-space:nowrap}
 @media(max-width:1180px){.metric{padding:14px}.metric i{width:36px;height:36px}}
 @media(max-width:800px){.metrics{grid-template-columns:1fr 1fr;gap:10px}.metric{display:grid;grid-template-columns:auto 1fr;gap:0 9px}.metric i{margin:0}.metric strong{font-size:22px}.metric span{font-size:13px}.recent .line button{padding:8px;min-height:38px}}
 @media(max-width:380px){.metric{padding:11px 8px}.metric i{width:29px;height:32px}.metric span{font-size:12px}.report .select select{font-size:12px}}
@@ -246,3 +241,11 @@ button.grip{position:relative;flex:none;padding:0;height:50px;touch-action:none;
 @media(max-width:600px){#refresh{width:36px;min-height:36px;border-radius:50%;padding:0;flex:none}#refresh span{display:none}header{gap:7px;padding-inline:12px}}
 @media(max-width:410px){#status.ready{font-size:0}#status.ready:after{content:'Offline ✓';font-size:11px}}
 @media(max-width:365px){#status{display:none}#refresh{margin-left:auto}.instruments{gap:6px}.fuel{padding-left:5px}.km-control #k{padding-inline:5px}.steps button,.grip{width:40px}}
+#today .metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+#today .recent{margin-top:20px}
+.report>small{display:block;margin-top:12px}
+@media(max-width:570px){
+ #today .metric{display:flex;flex-direction:column;align-items:flex-start;padding:12px 10px;gap:3px}
+ #today .metric i{margin-bottom:4px}
+ #today .metrics{gap:8px}
+}
