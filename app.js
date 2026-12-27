@@ -452,9 +452,9 @@ function form(r,p,last){
  <button type="button" onclick="$('#file').click()">${icon('photo')}Escolher foto</button><input type="file" accept="image/*" id="file" hidden></div>
  <button type="button" class="plain" id="removePhoto" style="display:${p.file?'flex':'none'}">Remover foto</button>
  <small>Foto opcional. Sem foto, vale a hora do registro.</small>
- <div class="instruments"><div><label for="k">Hodômetro ${r.active?'final':'inicial'} (km)</label><div class="km-control"><input id="k" required inputmode="numeric" pattern="[0-9]{1,7}" value="${esc(p.k||'')}" placeholder="${r.active?esc(r.a.k):'Sem pontos'}">${grip('kmGrip','quilometragem')}</div>
+ <div class="instruments"><div><label for="k">Hodômetro ${r.active?'final':'inicial'} (km)</label><div class="km-control"><input id="k" required inputmode="numeric" pattern="[0-9]{1,7}" value="${esc(p.k||'')}" placeholder="${esc((r.active?r.a:last?.b)?.k??'Sem pontos')}">${grip('kmGrip','quilometragem')}</div>
  <div id="distance"></div></div>
- <div class="fuel"><strong>Combustível</strong><div class="adjust"><div id="gauge">${gauge(p,r.active?r.a.bars:undefined)}</div>
+ <div class="fuel"><strong>Combustível</strong><div class="adjust"><div id="gauge">${gauge(p,(r.active?r.a:last?.b)?.bars)}</div>
  <div class="steps"><button type="button" data-step="1" aria-label="Aumentar combustível">+</button>${grip('fuelGrip','combustível')}<button type="button" data-step="-1" aria-label="Diminuir combustível">−</button></div></div></div></div></section>
  ${stops(r)}</div><div class="actions"><button type="button" onclick="render()">Voltar</button><button class="primary" id="submit">${r.active?'Concluir rota':'Iniciar rota'}${icon('go')}</button></div></form>`
 }
@@ -494,10 +494,10 @@ function render(page='home'){
  function setFuel(value){
   p.bars=Math.max(0,Math.min(15,value))
   delete p.f
-  $('#gauge').innerHTML=gauge(p,r.active?r.a.bars:undefined)
+  $('#gauge').innerHTML=gauge(p,(r.active?r.a:last?.b)?.bars)
   save()
  }
- const adjustFuel=step=>setFuel((p.bars??(r.active?r.a.bars:last?.b.bars)??0)+step)
+ const adjustFuel=step=>setFuel((p.bars??0)+step)
  bindGrip('fuelGrip',adjustFuel)
  $('.adjust').onclick=e=>{
  const key=e.target.closest('[data-bar],[data-step]')
