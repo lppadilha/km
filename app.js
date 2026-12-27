@@ -213,9 +213,12 @@ function gauge(p,hint){
  <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32"><path d="M2 28h19v-3h-2V5q0-3-3-3H7Q4 2 4 5v20H2z"/><path fill="white" d="M7 5h9v9H7z"/><path d="M18 15h2q3 0 3 3v5a3 3 0 0 0 6 0V11l-6-6" fill="none" stroke="black" stroke-width="2"/><circle cx="27" cy="11" r="3"/></svg>
  </div></div>`
 }
-function summary(r){
- const s=Math.floor((r.b.t-r.a.t)/1000)
- return km(r.b.k-r.a.k)+' · '+String(Math.floor(s/3600)).padStart(2,'0')+':'+String(Math.floor(s/60)%60).padStart(2,'0')
+function routeDuration(r){
+ const minutes=Math.floor((r.b.t-r.a.t)/60000)
+ if(minutes<1)return '< 1 min'
+ if(minutes<60)return minutes+' min'
+ const rest=minutes%60
+ return Math.floor(minutes/60)+'h'+(rest?String(rest).padStart(2,'0'):'')
 }
 function save(){
  const tx=db.transaction('routes','readwrite')
@@ -420,7 +423,7 @@ function destinationList(item,compact=false){
  return rows.join(compact?' · ':'\n')
 }
 function routeRow(item){
- return `<button class="row" onclick="render(${data.history.indexOf(item)})"><i>${icon('route')}</i><span><b>${destinationList(item,true)}</b><small>${date(item.a)} · ${deliveries(count(item))}</small></span><strong>${summary(item).split(' · ')[0]}<small>${summary(item).split(' · ')[1]}</small></strong>${icon('right')}</button>`
+ return `<button class="row" onclick="render(${data.history.indexOf(item)})"><i>${icon('route')}</i><span><b>${destinationList(item,true)}</b><small>${date(item.a)} · ${deliveries(count(item))}</small></span><strong>${km(item.b.k-item.a.k)}<small>${esc(routeDuration(item))}</small></strong>${icon('right')}</button>`
 }
 function showMoreRoutes(button){
  const rows=data.history.filter(r=>startOf(r.b.t,period)===startOf(anchor,period))
@@ -460,7 +463,7 @@ function form(r,p,last){
 }
 function detail(item){
  return `<div class="line"><button class="plain" onclick="render('history')">${icon('back')} Histórico</button><button onclick="editRoute(${data.history.indexOf(item)})">Editar rota</button></div>
- <section><div class="line"><h1>${summary(item)}</h1><b id="counter">${deliveries(count(item))}</b></div><p>${fuel(item)}<br>${gap(item)}</p><h2>${icon('pin')}Destinos</h2><div class="note">${destinationList(item)}</div></section><div class="grid">${['a','b'].map(s=>`<section><h2>${icon(s==='a'?'go':'return')}${s==='a'?'Saída':'Retorno'}</h2>${info(item[s])}${photo(item[s])}</section>`).join('')}</div>`
+ <section><div class="line"><div><h1>${km(item.b.k-item.a.k)}</h1><small>${esc(routeDuration(item))}</small></div><b id="counter">${deliveries(count(item))}</b></div><p>${fuel(item)}<br>${gap(item)}</p><h2>${icon('pin')}Destinos</h2><div class="note">${destinationList(item)}</div></section><div class="grid">${['a','b'].map(s=>`<section><h2>${icon(s==='a'?'go':'return')}${s==='a'?'Saída':'Retorno'}</h2>${info(item[s])}${photo(item[s])}</section>`).join('')}</div>`
 }
 function render(page='home'){
  urls.forEach(u=>URL.revokeObjectURL(u));urls=[]
