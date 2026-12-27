@@ -237,10 +237,22 @@ function openTodayHistory(){
  heading.focus({preventScroll:true})
  section.scrollIntoView({block:'start',behavior:'instant'})
 }
+function routeRow(item){
+ return `<button class="row" onclick="render(${data.history.indexOf(item)})"><i>${icon('route')}</i><span><b>${esc(places(item).join(' · '))}</b><small>${date(item.a)} · ${deliveries(count(item))}</small></span><strong>${summary(item).split(' · ')[0]}<small>${summary(item).split(' · ')[1]}</small></strong>${icon('right')}</button>`
+}
+function showMoreRoutes(button){
+ const rows=data.history.filter(r=>startOf(r.b.t,period)===startOf(anchor,period))
+ const previous=button.previousElementSibling
+ const next=rows.slice(limit,limit+15)
+ button.insertAdjacentHTML('beforebegin',next.map(routeRow).join(''))
+ limit+=next.length
+ if(next.length)previous.nextElementSibling.focus({preventScroll:true})
+ if(limit>=rows.length)button.remove()
+}
 function routes(h,full){
  return `<section class="recent"><div class="line"><h2>${full?'Rotas do período':'Rotas de hoje'}</h2>${!full&&data.history.length?`<button class="plain" onclick="openTodayHistory()">Ver todas ${icon('right')}</button>`:''}</div>
- ${h.length?h.slice(0,full?limit:h.length).map((item,i)=>`<button class="row" onclick="render(${data.history.indexOf(item)})"><i>${icon('route')}</i><span><b>${esc(places(item).join(' · '))}</b><small>${date(item.a)} · ${deliveries(count(item))}</small></span><strong>${summary(item).split(' · ')[0]}<small>${summary(item).split(' · ')[1]}</small></strong>${icon('right')}</button>`).join(''):`<div class="empty"><i>${icon('route')}</i><b>Nenhuma rota concluída${full?' no período':' hoje'}</b><small>Ao registrar o retorno, sua rota aparecerá aqui.</small></div>`}
- ${full&&h.length>limit?`<button onclick="limit+=15;render('history')">Mostrar mais</button>`:''}</section>`
+ ${h.length?h.slice(0,full?limit:h.length).map(routeRow).join(''):`<div class="empty"><i>${icon('route')}</i><b>Nenhuma rota concluída${full?' no período':' hoje'}</b><small>Ao registrar o retorno, sua rota aparecerá aqui.</small></div>`}
+ ${full&&h.length>limit?`<button style="overflow-anchor:none" onclick="showMoreRoutes(this)">Mostrar mais</button>`:''}</section>`
 }
 function home(r,h,last){
  return `<section class="hero ${r.active?'returning':''}"><div class="state">${r.active?'Em andamento':'Disponível'}</div>
