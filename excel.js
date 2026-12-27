@@ -76,7 +76,7 @@ function monthlyWorkbook({rows,gaps,stops,mine,others},monthName){
  for(const x of gaps.slice().reverse()){
   const bg=j%2?white:pale
   for(const [i,p] of [x.from,x.to].entries())
-   put(extra,j,i+2,localTime(p.t,true),bg,ink,10,false,'center').numFmt='dd/mm/yyyy hh:mm:ss'
+   put(extra,j,i+2,localTime(p.t,true),bg,ink,10,false,'center').numFmt='dd/mm/yyyy hh:mm'
   put(extra,j,4,x.from.k+' → '+x.to.k,bg,ink,10,false,'center')
   put(extra,j,5,x.distance,bg,ink,10,false,'right')
   j++

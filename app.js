@@ -1,7 +1,8 @@
 const $=s=>document.querySelector(s),app=$('#app'),badge=$('#status')
 let db,data,urls=[],limit=15
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
-const date=p=>new Date(p.t).toLocaleString('pt-BR'),km=v=>Number(v).toLocaleString('pt-BR')+' km'
+const clockFormat=new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
+const date=p=>clockFormat.format(p.t),km=v=>Number(v).toLocaleString('pt-BR')+' km'
 const draft=()=>({route:'',a:{},b:{}})
 const places=r=>r.route.split(/\r?\n/).map(s=>s.trim()).filter(Boolean)
 const count=r=>places(r).length
@@ -197,7 +198,7 @@ function gauge(p,previous){
 }
 function summary(r){
  const s=Math.floor((r.b.t-r.a.t)/1000)
- return km(r.b.k-r.a.k)+' · '+(s>=3600?Math.floor(s/3600)+' h ':'')+(s<60?s+' s':Math.floor(s/60)%60+' min')
+ return km(r.b.k-r.a.k)+' · '+String(Math.floor(s/3600)).padStart(2,'0')+':'+String(Math.floor(s/60)%60).padStart(2,'0')
 }
 function save(){
  const tx=db.transaction('routes','readwrite')
