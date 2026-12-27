@@ -166,15 +166,13 @@ function toggleChart(key){
 function report(full){
  const unit=full?period:'day',at=full?anchor:Date.now()
  const h=data.history,other=full?intervals(h,data.current):[]
- const dates=full?[at,Date.now(),...h.map(r=>r.b.t),...other.map(x=>x.to.t)]:[]
- const options=[...new Set(dates.map(t=>startOf(t,unit)))].sort((a,b)=>b-a)
  const current=startOf(at,unit)
  const {rows,gaps,stops,mine,others}=totals(h,other,unit,at)
  const metrics=[['box','Entregas',stops],['route','Rotas',rows.length],['road','Meus km',mine]]
  if(full)metrics.push(['van','Km de outros',others])
  return `<div class="report">
  ${full?`<div class="periods">${[['day','Diário'],['week','Semanal'],['month','Mensal']].map(([key,name])=>`<button aria-pressed="${unit===key}" onclick="period='${key}';limit=15;render('history')">${name}</button>`).join('')}</div>`:''}
- ${full?`<div class="line"><h2>Resumo</h2><div class="select">${icon('calendar')}<select aria-label="Período" onchange="anchor=+this.value;limit=15;render('history')">${options.map(t=>`<option value="${t}" ${t===current?'selected':''}>${periodLabel(t,unit)}</option>`).join('')}</select></div></div>`:'<h2>Resumo de hoje</h2>'}
+ ${full?`<div class="line"><h2>Resumo</h2><button id="pickPeriod" aria-haspopup="dialog" onclick="openCalendar()">${icon('calendar')}<span>${periodLabel(current,unit)}</span>${icon('right')}</button></div>`:'<h2>Resumo de hoje</h2>'}
  <div class="metrics">${metrics.map(([key,label,value])=>{
  const content=`<i>${icon(key)}</i><span>${label}</span><strong>${value.toLocaleString('pt-BR')}</strong>`
  return full?`<button class="metric" data-metric="${key}" aria-expanded="${chartKey===key}" aria-controls="historyChart" onclick="toggleChart('${key}')">${content}<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 13V9M8 13V3M13 13V6"/></svg></button>`:`<section class="metric">${content}</section>`
