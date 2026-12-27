@@ -19,6 +19,9 @@ function fuel({a,b}){
 }
 // TailAdmin Free HTML dashboard, adapted for offline routes. See LICENSE-TailAdmin.txt.
 const paths={
+ clients:'M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M12.5 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M16 4a4 4 0 0 1 0 7m1 3a5 5 0 0 1 5 5v2',
+ pencil:'m4 16 12-12a2.8 2.8 0 0 1 4 4L8 20l-5 1 1-5Zm10-10 4 4',
+ search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6',
  home:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
  road:'M8 3 3 21M16 3l5 18M12 4v3m0 4v3m0 4v3',
  route:'M8 5h8a3.5 3.5 0 0 1 0 7H8a3.5 3.5 0 0 0 0 7h8M8 5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M21 19a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0',
@@ -68,8 +71,8 @@ theme(localStorage.getItem('theme')==='dark')
 $('#darkMode').onchange=e=>theme(e.target.checked)
 function nav(page,active){
  const name=typeof page==='number'?'history':page
- $('nav').innerHTML=[['home','home','Painel'],['form',active?'return':'plus',active?'Retorno':'Saída'],['history','history','Histórico']].map(([id,key,label])=>`<button class="menu-item ${name===id?'menu-item-active':''}" onclick="render('${id}')">${icon(key)}${label}</button>`).join('')
- $('#heading').textContent=({home:'Painel',history:'Histórico',form:active?'Retorno':'Saída'})[name]
+ $('nav').innerHTML=[['home','home','Painel'],['form',active?'return':'plus',active?'Retorno':'Saída'],['clients','clients','Clientes'],['history','history','Histórico']].map(([id,key,label])=>`<button class="menu-item ${name===id?'menu-item-active':''}" onclick="render('${id}')">${icon(key)}${label}</button>`).join('')
+ $('#heading').textContent=({home:'Painel',history:'Histórico',clients:'Clientes',form:active?'Retorno':'Saída'})[name]
 }
 let period='month',anchor=Date.now()
 function startOf(t,unit){
@@ -220,9 +223,9 @@ function routeDuration(r){
  const rest=minutes%60
  return Math.floor(minutes/60)+'h'+(rest?String(rest).padStart(2,'0'):'')
 }
-function save(){
+function save(snapshot=data){
  const tx=db.transaction('routes','readwrite')
- tx.objectStore('routes').put(data,data.testMode===true?'demo':'diary')
+ tx.objectStore('routes').put(snapshot,snapshot.testMode===true?'demo':'diary')
  return new Promise(ok=>{
  tx.oncomplete=()=>ok(true)
  tx.onabort=()=>{alert('Falha ao salvar. Verifique o espaço no aparelho.');ok(false)}
@@ -281,16 +284,7 @@ function bindKm(odometer,commit){
 }
 
 function suggestStops(field){
- const normalize=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('pt-BR').trim().replace(/ +/g,' ')
- const clients=new Map()
- for(const item of data.history){
-  for(const raw of places(item)){
-   const name=formatStops(raw).trim(),key=normalize(name)
-   if(!key)continue
-   if(!clients.has(key))clients.set(key,{key,name,n:0})
-   clients.get(key).n++
-  }
- }
+ const clients=clientDirectory()
  const list=document.createElement('div')
  list.className='suggestions'
  list.setAttribute('aria-label','Clientes frequentes')
@@ -303,9 +297,9 @@ function suggestStops(field){
   const start=field.value.slice(0,pos).lastIndexOf('\n')+1
   const end=field.value.indexOf('\n',pos)
   const lineEnd=end<0?field.value.length:end
-  const query=normalize(field.value.slice(start,lineEnd))
+  const query=clientSearchKey(field.value.slice(start,lineEnd))
   if(!query)return
-  const matches=[...clients.values()].filter(c=>c.key.startsWith(query)&&c.key!==query)
+  const matches=[...clients.values()].filter(c=>c.search.startsWith(query)&&c.search!==query)
    .sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name,'pt-BR')).slice(0,4)
   for(const c of matches){
    const option=document.createElement('button')
@@ -470,7 +464,8 @@ function render(page='home'){
  const {current:r,history:h}=data,last=h[0],p=r.active?r.b:r.a
  lock(false)
  nav(page,r.active)
- app.innerHTML=(page==='history'?report(true):page==='home'?home(r,h,last):page==='form'?form(r,p,last):detail(h[page]))+'<footer><small>Dados salvos só neste navegador. Exporte antes de limpar os dados do site.</small></footer>'
+ app.innerHTML=(page==='clients'?clientsPage():page==='history'?report(true):page==='home'?home(r,h,last):page==='form'?form(r,p,last):detail(h[page]))+'<footer><small>Dados salvos só neste navegador. Exporte antes de limpar os dados do site.</small></footer>'
+ if(page==='clients')bindClients()
  if(page==='history'&&chartKey)inspectBar($('#historyChart .bucket[aria-pressed=true]'))
  scrollTo(0,0)
  if($('#route'))bindStops($('#route'),r)

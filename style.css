@@ -376,3 +376,24 @@ html.picking{overflow:hidden;overscroll-behavior:none}
 .dark #editError{color:#fda29b}
 #editError:empty{display:none}
 @media(max-width:360px){.edit-points{grid-template-columns:1fr}}
+.client-search{position:relative;margin:16px 0 8px}
+.client-search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted)}
+#findClient{padding-left:43px;margin:0;background:var(--soft)}
+#clientTotal{color:var(--accent);background:var(--tint);padding:5px 10px;border-radius:16px;font-weight:550}
+.client-row{display:flex;align-items:center;justify-content:start;text-align:left;gap:12px;width:100%;padding:13px 0;border:0;box-shadow:none;border-radius:0;font-size:16px}
+.client-row+.client-row{border-top:1px solid var(--line)}
+.client-row i{width:40px;height:40px;background:var(--tint);color:var(--accent);border-radius:50%;font-style:normal;font-weight:600;font-size:14px;flex:none;justify-content:center}
+.client-row span{min-width:0;overflow-wrap:anywhere}
+.client-row small{display:block;margin-top:2px;font-weight:400}
+.client-row>svg{margin-left:auto;color:var(--muted);width:18px}
+#editClient{width:min(92vw,420px);padding:20px;color:var(--text)}
+#editClient .line{margin-bottom:18px}
+#editClient .plain{border-radius:50%;width:36px;background:var(--soft);color:var(--muted)}
+#editClient label{font-size:14px}
+#editClient small{display:block;margin:8px 0 18px}
+#clientConflict{font-size:14px;color:#b54708}
+.dark #clientConflict{color:#ffb463}
+#clientConflict:empty{display:none}
+#editClient .actions button{padding-inline:10px}
+#editClient .primary{flex:1}
+@media(max-width:420px){.menu-item{min-width:0;padding-inline:2px}}
