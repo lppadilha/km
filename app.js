@@ -222,28 +222,33 @@ function photo(p){
  return `<img class="preview" alt="Painel" src="${url}"><small>Registro em ${date(p)}</small>`
 }
 function formatStops(text){
- return text.split('\n').map(line=>line.toLocaleLowerCase('pt-BR')
+ return text.normalize('NFC').replace(/[^\p{L}0-9 \n]/gu,'').split('\n').map(line=>line.toLocaleLowerCase('pt-BR')
   .replace(/\p{L}/u,letter=>letter.toLocaleUpperCase('pt-BR'))).join('\n')
 }
-function bindStops(field,r){
+function bindFilteredInput(field,format,commit){
  function update(){
   const raw=field.value
-  const formatted=formatStops(raw)
+  const formatted=format(raw)
   if(formatted!==raw){
    const {selectionStart,selectionEnd,selectionDirection,scrollTop}=field
-   const offset=i=>formatted.length===raw.length?i:formatStops(raw.slice(0,i)).length
+   const offset=i=>formatted.length===raw.length?i:format(raw.slice(0,i)).length
    field.value=formatted
    field.setSelectionRange(offset(selectionStart),offset(selectionEnd),selectionDirection)
    field.scrollTop=scrollTop
   }
-  if(r.route===formatted)return
-  r.route=formatted
-  $('#counter').textContent=deliveries(count(r))
-  save()
+  commit(formatted)
  }
  field.oninput=e=>{if(!e.isComposing)update()}
  field.oncompositionend=update
  field.onblur=update
+}
+function bindStops(field,r){
+ bindFilteredInput(field,formatStops,value=>{
+  if(r.route===value)return
+  r.route=value
+  $('#counter').textContent=deliveries(count(r))
+  save()
+ })
 }
 function stops(r){return `<section><div class="line"><label for="route">${icon('pin')}Destinos</label><b id="counter">${deliveries(count(r))}</b></div><textarea id="route" autocapitalize="sentences">${esc(r.route)}</textarea><small>Uma entrega por linha. ${r.active?'Remova os locais que não visitou.':'A lista é salva automaticamente.'}</small></section>`}
 const back='<button class="plain" onclick="render()">'+icon('back')+' Painel</button>'
@@ -301,7 +306,7 @@ function form(r,p,last){
  <button type="button" onclick="$('#file').click()">${icon('photo')}Escolher foto</button><input type="file" accept="image/*" id="file" hidden></div>
  <button type="button" class="plain" id="removePhoto" style="display:${p.file?'flex':'none'}">Remover foto</button>
  <small>Foto opcional. Sem foto, vale a hora do registro.</small>
- <div class="instruments"><div><label for="k">Hodômetro ${r.active?'final':'inicial'} (km)</label><div class="km-control"><input id="k" required inputmode="numeric" pattern="[0-9]{1,7}" maxlength="7" value="${esc(p.k||'')}" placeholder="${r.active?esc(r.a.k):'Sem pontos'}">${grip('kmGrip','quilometragem')}</div>
+ <div class="instruments"><div><label for="k">Hodômetro ${r.active?'final':'inicial'} (km)</label><div class="km-control"><input id="k" required inputmode="numeric" pattern="[0-9]{1,7}" value="${esc(p.k||'')}" placeholder="${r.active?esc(r.a.k):'Sem pontos'}">${grip('kmGrip','quilometragem')}</div>
  <div id="distance"></div></div>
  <div class="fuel"><strong>Combustível</strong><div class="adjust"><div id="gauge">${gauge(p,r.active?r.a.bars:undefined)}</div>
  <div class="steps"><button type="button" data-step="1" aria-label="Aumentar combustível">+</button>${grip('fuelGrip','combustível')}<button type="button" data-step="-1" aria-label="Diminuir combustível">−</button></div></div></div></div></section>
@@ -326,7 +331,12 @@ function render(page='home'){
  $('#distance').textContent=p.k&&prev&&+p.k>=+prev.k?(r.active?km(p.k-prev.k)+' nesta rota':''):''
  }
  distance()
- $('#k').oninput=e=>{p.k=e.target.value;distance();save()}
+ bindFilteredInput($('#k'),text=>text.replace(/\D/g,'').slice(0,7),value=>{
+  if((p.k??'')===value)return
+  p.k=value
+  distance()
+  save()
+ })
  const minKm=Number((r.active?r.a:last?.b)?.k||0)
  bindGrip('kmGrip',step=>{
   const value=Math.max(minKm,Math.min(9999999,Number(p.k||minKm)+step))
