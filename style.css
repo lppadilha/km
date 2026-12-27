@@ -357,3 +357,22 @@ dialog[open]{overflow-y:auto;overscroll-behavior:contain}
 #driveFolder{margin:10px 0 0;font-weight:550;overflow-wrap:anywhere}
 #driveStatus{color:var(--accent)}
 html.picking{overflow:hidden;overscroll-behavior:none}
+#cloud{width:36px;flex:none;color:var(--muted);border-radius:50%}
+#cloud[data-state=ok]{color:#079455}
+#cloud[data-state=error]{color:#f04438}
+#cloud[data-state=pending]{color:#ed810b}
+#cloud[data-state=sending]{color:var(--accent);background:var(--tint)}
+@media(max-width:365px){header #status{display:none}#cloud{margin-left:auto}header #settings{margin-left:0}}
+#editRoute{display:grid;gap:14px}
+.suggestions:not(:empty){border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:4px 0 10px}
+.suggestions button{justify-content:space-between;width:100%;border:none;box-shadow:none;border-radius:0;text-align:left;overflow-wrap:anywhere;padding:9px 12px}
+.suggestions button+button{border-top:1px solid var(--line)}
+.suggestions button:hover,.suggestions button:focus-visible{background:var(--tint)}
+.suggestions button small{white-space:nowrap;margin:0}
+.edit-points{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:20px}
+.edit-points label{display:block;margin-top:12px;font-size:13px}
+.edit-points select,.edit-points input{display:block;margin-top:5px;min-width:0;width:100%;padding:9px 6px;font-size:16px}
+#editError{color:#d92d20;font-weight:500}
+.dark #editError{color:#fda29b}
+#editError:empty{display:none}
+@media(max-width:360px){.edit-points{grid-template-columns:1fr}}

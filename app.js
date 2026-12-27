@@ -262,15 +262,140 @@ function bindFilteredInput(field,format,commit){
  field.oncompositionend=update
  field.onblur=update
 }
-function bindStops(field,r){
+function bindKm(odometer,commit){
+ odometer.onkeydown=e=>{
+  if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.key.length===1&&/\D/.test(e.key))e.preventDefault()
+ }
+ odometer.onbeforeinput=e=>{
+  if(!e.cancelable||!e.data||!e.inputType.startsWith('insert')||!(/\D/.test(e.data)))return
+  e.preventDefault()
+  const digits=e.data.replace(/\D/g,'')
+  if(!digits)return
+  odometer.setRangeText(digits,odometer.selectionStart,odometer.selectionEnd,'end')
+  odometer.dispatchEvent(new Event('input',{bubbles:true}))
+ }
+ bindFilteredInput(odometer,text=>text.replace(/\D/g,'').slice(0,7),commit,false)
+}
+
+function suggestStops(field){
+ const normalize=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('pt-BR').trim().replace(/ +/g,' ')
+ const clients=new Map()
+ for(const item of data.history){
+  for(const raw of places(item)){
+   const name=formatStops(raw).trim(),key=normalize(name)
+   if(!key)continue
+   if(!clients.has(key))clients.set(key,{key,name,n:0})
+   clients.get(key).n++
+  }
+ }
+ const list=document.createElement('div')
+ list.className='suggestions'
+ list.setAttribute('aria-label','Clientes frequentes')
+ field.after(list)
+ const clear=()=>list.replaceChildren()
+ function update(){
+  clear()
+  const pos=field.selectionStart
+  if(field.selectionEnd!==pos)return
+  const start=field.value.slice(0,pos).lastIndexOf('\n')+1
+  const end=field.value.indexOf('\n',pos)
+  const lineEnd=end<0?field.value.length:end
+  const query=normalize(field.value.slice(start,lineEnd))
+  if(!query)return
+  const matches=[...clients.values()].filter(c=>c.key.startsWith(query)&&c.key!==query)
+   .sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name,'pt-BR')).slice(0,4)
+  for(const c of matches){
+   const option=document.createElement('button')
+   option.type='button'
+   option.textContent=c.name
+   const info=document.createElement('small')
+   info.textContent=deliveries(c.n)
+   option.append(info)
+   option.onpointerdown=e=>e.preventDefault()
+   option.onclick=()=>{
+    field.setRangeText(c.name,start,lineEnd,'end')
+    field.focus({preventScroll:true})
+    field.dispatchEvent(new Event('input',{bubbles:true}))
+    clear()
+   }
+   list.append(option)
+  }
+ }
+ for(const event of ['input','click','focus'])field.addEventListener(event,update)
+ field.addEventListener('keydown',e=>{
+  if(e.key==='Escape')clear()
+  if(e.key==='ArrowDown'&&list.firstChild){e.preventDefault();list.firstChild.focus()}
+ })
+ field.addEventListener('keyup',e=>{if(e.key.startsWith('Arrow')&&document.activeElement===field)update()})
+ field.parentElement.addEventListener('focusout',e=>{
+  if(e.relatedTarget!==field&&!list.contains(e.relatedTarget))clear()
+ })
+}
+function editRoute(index){
+ const original=data.history[index]
+ const item=structuredClone(original)
+ const previous=data.history[index+1]
+ const next=index?data.history[index-1]:data.current.active?data.current:null
+ function fields(side,label){
+  const point=item[side]
+  return `<div><h2>${label}</h2>
+   <label>Hodômetro (km)<input id="km-${side}" inputmode="numeric" required pattern="[0-9]{1,7}" value="${esc(point.k)}"></label>
+   <label>Combustível<select id="fuel-${side}">${point.bars==null?'<option value="">Manter original</option>':''}
+   ${Array.from({length:16},(_,v)=>'<option value="'+v+'" '+(point.bars===v?'selected':'')+'>'+bars(v)+'</option>').join('')}</select></label></div>`
+ }
+ app.innerHTML=`<form id="editRoute"><section><h1>Editar rota</h1><small>${date(item.a)} · Fotos e horários originais mantidos</small>
+ <div class="edit-points">${fields('a','Saída')}${fields('b','Retorno')}</div></section>
+ ${stops(item,true)}<p id="editError" role="alert"></p>
+ <div class="actions"><button type="button" id="cancelEdit">Cancelar</button><button class="primary">Salvar alterações</button></div></form>`
+ scrollTo(0,0)
+ bindStops($('#route'),item,true)
+ for(const side of ['a','b'])bindKm($('#km-'+side),value=>item[side].k=value)
+ $('#cancelEdit').onclick=()=>render(index)
+ $('#editRoute').onsubmit=async e=>{
+  e.preventDefault()
+  const error=message=>$('#editError').textContent=message
+  if(!count(item))return error('Informe pelo menos um destino.')
+  if(+item.b.k<+item.a.k)return error('O retorno deve ser igual ou maior que a saída.')
+  if(previous&&+item.a.k<+previous.b.k)return error('A saída deve ser de pelo menos '+km(previous.b.k)+'.')
+  if(next&&+item.b.k>+next.a.k)return error('O retorno não pode passar da próxima saída de '+km(next.a.k)+'.')
+  for(const side of ['a','b']){
+   const value=$('#fuel-'+side).value
+   if(value!==''){item[side].bars=+value;delete item[side].f}
+  }
+  item.originalKm=original.originalKm??original.a.k
+  item.editedAt=Math.max(Date.now(),(original.editedAt||0)+1)
+  item.route=places(item).join('\n')
+  item.deliveries=count(item)
+  if(previous)item.gap=item.a.k-previous.b.k
+  const oldNext=next&&{...next}
+  if(next&&+item.b.k!==+original.b.k){
+   next.gap=next.a.k-item.b.k
+   next.editedAt=Math.max(Date.now(),(next.editedAt||0)+1)
+  }
+  lock(true)
+  data.history[index]=item
+  if(!await save()){
+   data.history[index]=original
+   if(next){if(index)data.history[index-1]=oldNext;else data.current=oldNext}
+   lock(false)
+   return
+  }
+  render(index)
+  window.syncDrive?.()
+  notice('Rota atualizada.')
+ }
+}
+
+function bindStops(field,r,editing=false){
  bindFilteredInput(field,formatStops,value=>{
   if(r.route===value)return
   r.route=value
   $('#counter').textContent=deliveries(count(r))
-  save()
+  if(!editing)save()
  })
+ suggestStops(field)
 }
-function stops(r){return `<section><div class="line"><label for="route">${icon('pin')}Destinos</label><b id="counter">${deliveries(count(r))}</b></div><textarea id="route" autocapitalize="sentences">${esc(r.route)}</textarea><small>Uma entrega por linha. ${r.active?'Remova os locais que não visitou.':'A lista é salva automaticamente.'}</small></section>`}
+function stops(r,editing=false){return `<section><div class="line"><label for="route">${icon('pin')}Destinos</label><b id="counter">${deliveries(count(r))}</b></div><textarea id="route" autocapitalize="sentences">${esc(r.route)}</textarea><small>Uma entrega por linha. ${editing?'Salve para confirmar as alterações.':r.active?'Remova os locais que não visitou.':'A lista é salva automaticamente.'}</small></section>`}
 const back='<button class="plain" onclick="render()">'+icon('back')+' Painel</button>'
 function destinationList(item,compact=false){
  const original=item.initialStops
@@ -333,7 +458,7 @@ function form(r,p,last){
  ${stops(r)}</div><div class="actions"><button type="button" onclick="render()">Voltar</button><button class="primary" id="submit">${r.active?'Concluir rota':'Iniciar rota'}${icon('go')}</button></div></form>`
 }
 function detail(item){
- return `<button class="plain" onclick="render('history')">${icon('back')} Histórico</button>
+ return `<div class="line"><button class="plain" onclick="render('history')">${icon('back')} Histórico</button><button onclick="editRoute(${data.history.indexOf(item)})">Editar rota</button></div>
  <section><div class="line"><h1>${summary(item)}</h1><b id="counter">${deliveries(count(item))}</b></div><p>${fuel(item)}<br>${gap(item)}</p><h2>${icon('pin')}Destinos</h2><div class="note">${destinationList(item)}</div></section><div class="grid">${['a','b'].map(s=>`<section><h2>${icon(s==='a'?'go':'return')}${s==='a'?'Saída':'Retorno'}</h2>${info(item[s])}${photo(item[s])}</section>`).join('')}</div>`
 }
 function render(page='home'){
@@ -351,19 +476,7 @@ function render(page='home'){
  $('#distance').textContent=p.k&&prev&&+p.k>=+prev.k?(r.active?km(p.k-prev.k)+' nesta rota':''):''
  }
  distance()
- const odometer=$('#k')
- odometer.onkeydown=e=>{
-  if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.key.length===1&&/\D/.test(e.key))e.preventDefault()
- }
- odometer.onbeforeinput=e=>{
-  if(!e.cancelable||!e.data||!e.inputType.startsWith('insert')||!(/\D/.test(e.data)))return
-  e.preventDefault()
-  const digits=e.data.replace(/\D/g,'')
-  if(!digits)return
-  odometer.setRangeText(digits,odometer.selectionStart,odometer.selectionEnd,'end')
-  odometer.dispatchEvent(new Event('input',{bubbles:true}))
- }
- bindFilteredInput(odometer,text=>text.replace(/\D/g,'').slice(0,7),value=>{
+ bindKm($('#k'),value=>{
   if((p.k??'')===value)return
   p.k=value
   distance()

@@ -4,7 +4,17 @@ const driveBackup=(()=>{
  let config=JSON.parse(localStorage.getItem('driveConfig')||'{}')
  let busy=false,again=false,working=false
  const result=new URLSearchParams(location.search).get('drive')
- const show=text=>el('driveStatus').textContent=text
+ function indicator(state,label){
+  const button=el('cloud')
+  button.dataset.state=state
+  button.title=label
+  button.setAttribute('aria-label',label)
+  el('cloudMark').setAttribute('d',({ok:'M8.5 13l2.5 2.5 5-5',error:'M12 9v4m0 3h.01',pending:'M12 9v4l3 1',sending:'M12 16V9m-3 3 3-3 3 3'})[state]||'')
+ }
+ function show(text,state){
+  el('driveStatus').textContent=text
+  if(state)indicator(state,text)
+ }
  function store(value){
   localStorage.setItem('driveConfig',JSON.stringify(value))
   config=value
@@ -17,6 +27,10 @@ const driveBackup=(()=>{
   el('drivePick').textContent=config.folder?'Alterar pasta':'Selecionar pasta de backup'
   el('driveRestore').hidden=!config.folder
   show(!config.connected?'Conecte sua conta para salvar rotas e fotos automaticamente.':!config.folder?'Conta conectada':config.last?'Último envio · '+date({t:config.last}):'Backup automático ativado')
+  if(data?.testMode)indicator('off','Modo teste · sem backup')
+  else if(!config.folder)indicator('off','Configurar backup no Drive')
+  else if(data&&routes().some(r=>config.sent?.[routeId(r)]!==revision(r)))indicator('pending','Backup pendente')
+  else indicator('ok','Drive sincronizado')
  }
  function failure(e){
   if(e.status===401){
@@ -25,6 +39,7 @@ const driveBackup=(()=>{
    show('Conecte novamente o Google Drive e selecione a pasta.')
   }else if(e.status===503||e.status===405)show('Configure o acesso ao Google na Vercel para ativar o Drive.')
   else show(e.messagePT||'Falha de conexão com o Drive. Os registros locais estão preservados.')
+  indicator('error',el('driveStatus').textContent)
  }
  function problem(messagePT){return Object.assign(new Error(),{messagePT})}
  async function request(url,options={}){
@@ -76,7 +91,8 @@ const driveBackup=(()=>{
   }while(true)
   return list
  }
- const routeId=r=>String(r.a.t)+'-'+Number(r.a.k)
+ const routeId=r=>String(r.a.t)+'-'+Number(r.originalKm??r.a.k)
+ const revision=r=>stage(r)+(r.editedAt?'-'+r.editedAt:'')
  function dayKey(r){
   const d=new Date(r.a.t)
   return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
@@ -116,15 +132,20 @@ const driveBackup=(()=>{
  }
  // O próprio diário persistido é a fila. Só registramos o envio após confirmação.
  async function sync(){
-  if(!data||data.testMode||!config.folder)return
+  if(!data)return
+  if(data.testMode)return indicator('off','Modo teste · sem backup')
+  if(!config.folder){
+   if(el('cloud').dataset.state!=='error')indicator('off','Configurar backup no Drive')
+   return
+  }
   if(busy||working){again=true;return}
   const folder=config.folder
-  const pending=routes().filter(r=>config.sent?.[routeId(r)]!==stage(r))
-  if(!pending.length)return
-  if(!navigator.onLine){show('Backup pendente · aguardando internet');return}
+  const pending=routes().filter(r=>config.sent?.[routeId(r)]!==revision(r))
+  if(!pending.length)return indicator('ok','Drive sincronizado')
+  if(!navigator.onLine){show('Backup pendente · aguardando internet','pending');return}
   busy=true
   try{
-   show('Verificando backups…')
+   show('Verificando backups…','sending')
    const {token}=await auth('token')
    const remote=await files(token,folder)
    const days=[...new Set(pending.map(dayKey))]
@@ -138,26 +159,31 @@ const driveBackup=(()=>{
     for(const file of existing){
      for(const record of await download(token,file)){
       const key=routeId(record)
-      if(!merged.has(key)||!record.active)merged.set(key,record)
+      const prior=merged.get(key)
+      if(!prior||(!record.active&&prior.active)||!!prior.active===!!record.active&&(record.editedAt||0)>(prior.editedAt||0))merged.set(key,record)
      }
     }
     let changed=false
     for(const item of items){
      const key=routeId(item),prior=merged.get(key)
-     if(prior&&(!prior.active||item.active))continue
+     if(prior&&!prior.active&&item.active)continue
+     if(prior&&!!prior.active===!!item.active){
+      if((prior.editedAt||0)>(item.editedAt||0))throw problem('O Drive tem uma versão mais recente dessa rota.')
+      if(revision(prior)===revision(item))continue
+     }
      merged.set(key,await encodeRecord(item))
      changed=true
     }
     if(changed)await upload(token,folder,day,[...merged.values()].sort((a,b)=>a.a.t-b.a.t),existing[0]?.id)
     if(config.folder!==folder)return
     const sent={...config.sent}
-    for(const item of items)sent[routeId(item)]=stage(item)
+    for(const item of items)sent[routeId(item)]=revision(item)
     store({...config,last:Date.now(),sent})
    }
    paint()
   }catch(e){
    failure(e)
-   if(config.folder)show('Backup pendente. Verifique a conexão, o espaço e o acesso à pasta. O app tentará novamente.')
+   if(config.folder)show(e.messagePT||'Backup pendente. Verifique a conexão, o espaço e o acesso à pasta. O app tentará novamente.',navigator.onLine?'error':'pending')
   }finally{
    busy=false
    if(again){again=false;sync()}
@@ -168,6 +194,7 @@ const driveBackup=(()=>{
   if(!r?.a||!r.b||typeof r.route!=='string')throw invalid()
   if(r.initialStops&&(!Array.isArray(r.initialStops)||r.initialStops.some(s=>typeof s!=='string')))throw invalid()
   if(r.gap!=null&&!Number.isFinite(r.gap))throw invalid()
+  if(r.originalKm!=null&&!/^\d{1,7}$/.test(r.originalKm)||r.editedAt!=null&&!Number.isSafeInteger(r.editedAt))throw invalid()
   if(r.active)r.b={}
   for(const p of r.active?[r.a]:[r.a,r.b]){
    if(!Number.isSafeInteger(p.t)||!Number.isFinite(+new Date(p.t))||!/^\d{1,7}$/.test(p.k))throw invalid()
@@ -187,7 +214,7 @@ const driveBackup=(()=>{
   const {token}=await auth('token')
   const list=await files(token,config.folder)
   const local=new Set(data.history.map(routeId))
-  const missing=list.filter(f=>f.diario==='v2'||!local.has(f.route))
+  const missing=list.filter(f=>f.diario==='v2'||!local.has(f.route)).sort((a,b)=>b.diario.localeCompare(a.diario))
   if(!missing.length)return show('Nenhuma rota nova para importar nesta pasta.')
   if(!confirm('Verificar '+missing.length+' arquivo(s) e importar as rotas ausentes com fotos? Os registros existentes serão mantidos.'))return paint()
   const next=structuredClone(data)
@@ -200,7 +227,7 @@ const driveBackup=(()=>{
     const key=routeId(record)
     if(local.has(key))continue
     const r=await decode(record)
-    sent[key]=stage(r)
+    sent[key]=revision(r)
     if(r.active)active.set(key,r)
     else{
      active.delete(key)
