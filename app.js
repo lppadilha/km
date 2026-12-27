@@ -225,8 +225,15 @@ function photo(p){
 }
 function stops(r){return `<section><div class="line"><label for="route">${icon('pin')}Destinos</label><b id="counter">${deliveries(count(r))}</b></div><textarea id="route">${esc(r.route)}</textarea><small>Uma entrega por linha. ${r.active?'Remova os locais que não visitou.':'A lista é salva automaticamente.'}</small></section>`}
 const back='<button class="plain" onclick="render()">'+icon('back')+' Painel</button>'
+function openTodayHistory(){
+ period='day'
+ anchor=Date.now()
+ chartKey='box'
+ limit=15
+ render('history')
+}
 function routes(h,full){
- return `<section class="recent"><div class="line"><h2>${full?'Rotas do período':'Rotas de hoje'}</h2>${!full&&data.history.length?`<button class="plain" onclick="render('history')">Ver todas ${icon('right')}</button>`:''}</div>
+ return `<section class="recent"><div class="line"><h2>${full?'Rotas do período':'Rotas de hoje'}</h2>${!full&&data.history.length?`<button class="plain" onclick="openTodayHistory()">Ver todas ${icon('right')}</button>`:''}</div>
  ${h.length?h.slice(0,full?limit:h.length).map((item,i)=>`<button class="row" onclick="render(${data.history.indexOf(item)})"><i>${icon('route')}</i><span><b>${esc(places(item).join(' · '))}</b><small>${date(item.a)} · ${deliveries(count(item))}</small></span><strong>${summary(item).split(' · ')[0]}<small>${summary(item).split(' · ')[1]}</small></strong>${icon('right')}</button>`).join(''):`<div class="empty"><i>${icon('route')}</i><b>Nenhuma rota concluída${full?' no período':' hoje'}</b><small>Ao registrar o retorno, sua rota aparecerá aqui.</small></div>`}
  ${full&&h.length>limit?`<button onclick="limit+=15;render('history')">Mostrar mais</button>`:''}</section>`
 }
