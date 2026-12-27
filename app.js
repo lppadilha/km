@@ -27,14 +27,14 @@ function monthly(history){
 }
 function gauge(p){
  const n=p.bars
- return `<div class="meter">
- <div class="tank">${['F','¾','½','¼'].map((mark,i)=>`<div class="quarter" data-mark="${mark}">${Array.from({length:4},(_,j)=>{
+ return `<div class="meter" role="group" aria-label="Nível do tanque">
+ <div class="tank">${['F','','1/2',''].map((mark,i)=>`<div class="quarter" data-mark="${mark}">${Array.from({length:4},(_,j)=>{
  const v=Math.max(1,15-i*4-j)
- return `<button aria-label="${bars(v)}" type="button" class="segment ${v===1?'reserve':''} ${n>=v?'lit':''}" data-bar="${v}"></button>`
- }).join('')}</div>`).join('')}<span>E</span></div>
- <div class="levels"><div class="reading" aria-live="polite">${n==null?'Selecione o nível':bars(n)}</div>
- <div class="keys">${Array.from({length:16},(_,i)=>`<button type="button" data-bar="${i}" aria-pressed="${i===n}">${i}</button>`).join('')}</div>
- <small>0 = vazio · 15 = cheio<br>As duas barras da reserva valem 1.</small></div></div>`
+ return `<button aria-label="${bars(v)}" aria-pressed="${n===v}" type="button" class="segment ${n>=v?'lit':''}" data-bar="${v}"></button>`
+ }).join('')}</div>`).join('')}
+ <button type="button" class="empty-tank" data-bar="0" aria-pressed="${n===0}" aria-label="Tanque vazio">E</button>
+ <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32"><path d="M2 28h19v-3h-2V5q0-3-3-3H7Q4 2 4 5v20H2z"/><path fill="white" d="M7 5h9v9H7z"/><path d="M18 15h2q3 0 3 3v5a3 3 0 0 0 6 0V11l-6-6" fill="none" stroke="black" stroke-width="2"/><circle cx="27" cy="11" r="3"/></svg>
+ </div></div>`
 }
 function summary(r){
  const s=Math.floor((r.b.t-r.a.t)/1000)
@@ -86,7 +86,7 @@ function form(r,p,last){
  <small>O horário é o do registro no app, mesmo ao escolher uma foto antiga.</small></section>
  <section><label>Hodômetro ${r.active?'final':'inicial'} (km)<input id="k" required inputmode="numeric" pattern="[0-9]{1,7}" maxlength="7" value="${esc(p.k||'')}" placeholder="125430"></label>
  <div id="distance"></div></section>
- <section><h2>Combustível ${r.active?'no retorno':'na saída'}</h2><p>Toque na barra mais alta acesa ou no número.</p><div id="gauge">${gauge(p)}</div></section>
+ <section><h2>Combustível ${r.active?'no retorno':'na saída'}</h2><div id="gauge">${gauge(p)}</div></section>
  ${stops(r)}<button class="action" id="submit">${r.active?'Concluir rota e salvar entregas':'Iniciar rota →'}</button></form>`
 }
 function detail(item){
@@ -111,6 +111,7 @@ function render(page='home'){
  p.bars=+key.dataset.bar
  delete p.f
  $('#gauge').innerHTML=gauge(p)
+ if(e.detail===0)$('#gauge [aria-pressed=true]').focus({preventScroll:true})
  save()
  }
  for(const id of ['camera','file'])$('#'+id).onchange=async e=>{

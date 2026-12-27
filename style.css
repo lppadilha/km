@@ -11,16 +11,18 @@
 .returning .primary,.arrival .camera{background:#ffdaaa;color:#542604}
 .arrival #distance{color:#864009}
 #record h2{margin-bottom:8px}
-.meter{justify-content:center;gap:clamp(12px,5vw,40px)}
-.tank{position:relative;flex:0 0 25%;max-width:85px;background:#132f30;border-radius:14px;padding:10px;margin-right:18px}
+.meter{justify-content:center;padding:18px 0 24px;color:black;background:white}
+.tank{position:relative;width:72px;margin-right:56px;border:2px solid black;padding:2px}
 .quarter{display:grid;position:relative}
-.quarter+.quarter{margin-top:6px}
-.quarter:after,.tank span{position:absolute;left:calc(100% + 15px);top:-10px;color:#375c55;font-size:13px;font-weight:700}
-.tank span{top:auto;left:calc(100% + 5px);bottom:0}
-.quarter:after{content:attr(data-mark)}
-.segment{border:2px solid #132f30;border-radius:5px;background:#395452;min-height:0;height:18px;padding:0;touch-action:manipulation}
-.segment.lit{background:#bffa71}.segment.reserve{background:#795339}.reserve.lit{background:#ffae50}
-.levels{flex:1;max-width:240px}.reading{font-weight:750;font-size:18px;line-height:1.2}
-.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:14px 0}.keys button{min-height:44px;padding:4px;border-radius:10px;background:#edf3ef}
-.keys button[aria-pressed=true]{background:#103b38;color:#bffa71}
-@media(max-width:370px){.keys{gap:3px}.tank{padding:6px}.monthHead{flex-wrap:wrap}.monthHead select{max-width:100%}.stage{padding:16px}.stage h1{font-size:24px}}
+.quarter+.quarter{margin-top:5px}
+.quarter:after,.empty-tank{position:absolute;left:calc(100% + 14px);top:-13px;font:bold 17px/1.1 monospace;color:black}
+.quarter:after{content:attr(data-mark);white-space:nowrap}
+.quarter:before{content:"";position:absolute;right:-12px;top:-3px;width:10px;border-top:2px solid black}
+.segment{border:0;border-radius:0;background:white;min-height:0;height:20px;padding:1.5px 0;touch-action:manipulation}
+.segment:before{content:"";width:100%;height:100%;border:1px solid #0002;box-sizing:border-box}
+.segment.lit:before{background:black}
+.segment:focus-visible{outline:2px dashed black;outline-offset:2px;z-index:1}
+.empty-tank{top:auto;bottom:-23px;left:calc(100% + 3px);border-radius:0;width:44px;min-height:44px;padding:0;background:white}
+.empty-tank[aria-pressed=true]{background:black;color:white}
+.tank svg{position:absolute;bottom:28px;left:calc(100% + 11px)}
+@media(max-width:370px){.monthHead{flex-wrap:wrap}.monthHead select{max-width:100%}.stage{padding:16px}.stage h1{font-size:24px}}
