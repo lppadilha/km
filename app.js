@@ -140,9 +140,10 @@ function form(r,p,last){
  <div class="uploads"><button type="button" onclick="$('#camera').click()">${icon('camera')}Abrir câmera</button><input type="file" accept="image/*" capture="environment" id="camera" hidden>
  <button type="button" onclick="$('#file').click()">${icon('photo')}Escolher foto</button><input type="file" accept="image/*" id="file" hidden></div>
  <small>O horário é o da seleção da foto.</small>
- <label for="k">Hodômetro ${r.active?'final':'inicial'} (km)</label><input id="k" required inputmode="numeric" pattern="[0-9]{1,7}" maxlength="7" value="${esc(p.k||'')}" placeholder="Km sem pontos">
- <div id="distance"></div></section>
- <section class="gauge"><h2>${icon('fuel')}Combustível ${r.active?'no retorno':'na saída'}</h2><div id="gauge">${gauge(p)}</div></section>
+ <div class="instruments"><div><label for="k">Hodômetro ${r.active?'final':'inicial'} (km)</label><input id="k" required inputmode="numeric" pattern="[0-9]{1,7}" maxlength="7" value="${esc(p.k||'')}" placeholder="Sem pontos">
+ <div id="distance"></div></div>
+ <div class="fuel"><strong>Combustível</strong><div class="adjust"><div id="gauge">${gauge(p)}</div>
+ <div class="steps"><button type="button" data-step="1" aria-label="Aumentar combustível">+</button><button type="button" data-step="-1" aria-label="Diminuir combustível">−</button></div></div></div></div></section>
  ${stops(r)}</div><div class="actions"><button type="button" onclick="render()">Voltar</button><button class="primary" id="submit">${r.active?'Concluir rota':'Iniciar rota'}${icon('go')}</button></div></form>`
 }
 function detail(item){
@@ -163,13 +164,13 @@ function render(page='home'){
  }
  distance()
  $('#k').oninput=e=>{p.k=e.target.value;distance();save()}
- $('#gauge').onclick=e=>{
- const key=e.target.closest('[data-bar]')
+ $('.adjust').onclick=e=>{
+ const key=e.target.closest('[data-bar],[data-step]')
  if(!key)return
- p.bars=+key.dataset.bar
+ p.bars=key.dataset.step?Math.max(0,Math.min(15,(p.bars??0)+Number(key.dataset.step))):+key.dataset.bar
  delete p.f
  $('#gauge').innerHTML=gauge(p)
- if(e.detail===0)$('#gauge [aria-pressed=true]').focus({preventScroll:true})
+ if(e.detail===0&&!key.dataset.step)$('#gauge [aria-pressed=true]').focus({preventScroll:true})
  save()
  }
  for(const id of ['camera','file'])$('#'+id).onchange=async e=>{
