@@ -214,3 +214,4 @@ dialog{background:var(--card);border:none;border-radius:16px;padding:16px}dialog
 @media(max-width:750px){.hero.returning:before{display:none}.hero.returning p,.hero.returning h1{max-width:100%}.hero.returning{background:var(--card)}}
 @media(min-width:751px){.hero:before{background-size:52% auto}}
 .dark .meter{color:black}.gauge .tank svg{fill:black}
+.segment.hint:before,.empty-tank.hint{background:#d0d5dd}#k::placeholder{color:#98a2b3;opacity:1}

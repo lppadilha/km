@@ -1,5 +1,5 @@
 const local=['127.0.0.1','localhost'].includes(location.hostname)
-const version=local?'fiorino-dev-7':'fiorino-6'
+const version=local?'fiorino-dev-8':'fiorino-7'
 self.oninstall=e=>e.waitUntil(caches.open(version).then(c=>c.addAll(['./','index.html','app.js','style.css','app.webmanifest','van.svg','outfit.woff2','192.png','512.png'])).then(()=>local?self.skipWaiting():undefined))
 self.onactivate=e=>e.waitUntil((async()=>{
  for(const key of await caches.keys())if(key.startsWith('fiorino-')&&key!==version)await caches.delete(key)

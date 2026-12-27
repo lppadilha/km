@@ -78,14 +78,15 @@ function monthly(history){
  return `<div class="line"><h2>Resumo mensal</h2><div class="select">${icon('calendar')}<select aria-label="Mês do retorno" id="month" onchange="month=+this.value;$('#monthly').innerHTML=monthly(data.history)">${months.map(m=>`<option value="${m}" ${m===month?'selected':''}>${new Date(Math.floor(m/12),m%12,1).toLocaleDateString('pt-BR',{month:'short',year:'numeric'}).replace(' de ',' ')}</option>`).join('')}</select></div></div>
  <div class="metrics">${metrics.map(([key,label,value])=>`<section class="rounded-2xl border border-gray-200 bg-white p-5 metric"><i>${icon(key)}</i><span>${label}</span><strong>${value.toLocaleString('pt-BR')}</strong></section>`).join('')}</div>`
 }
-function gauge(p){
+function gauge(p,previous){
  const n=p.bars
+ const hint=n==null?previous:undefined
  return `<div class="meter" role="group" aria-label="Nível do tanque">
  <div class="tank">${['F','','1/2',''].map((mark,i)=>`<div class="quarter" data-mark="${mark}">${Array.from({length:4},(_,j)=>{
  const v=Math.max(1,15-i*4-j)
- return `<button aria-label="${bars(v)}" aria-pressed="${n===v}" type="button" class="segment ${n>=v?'lit':''}" data-bar="${v}"></button>`
+ return `<button aria-label="${bars(v)}" aria-pressed="${n===v}" type="button" class="segment ${n>=v?'lit':hint>=v?'hint':''}" data-bar="${v}"></button>`
  }).join('')}</div>`).join('')}
- <button type="button" class="empty-tank" data-bar="0" aria-pressed="${n===0}" aria-label="Tanque vazio">E</button>
+ <button type="button" class="empty-tank ${hint===0?'hint':''}" data-bar="0" aria-pressed="${n===0}" aria-label="Tanque vazio">E</button>
  <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32"><path d="M2 28h19v-3h-2V5q0-3-3-3H7Q4 2 4 5v20H2z"/><path fill="white" d="M7 5h9v9H7z"/><path d="M18 15h2q3 0 3 3v5a3 3 0 0 0 6 0V11l-6-6" fill="none" stroke="black" stroke-width="2"/><circle cx="27" cy="11" r="3"/></svg>
  </div></div>`
 }
@@ -141,9 +142,9 @@ function form(r,p,last){
  <button type="button" onclick="$('#file').click()">${icon('photo')}Escolher foto</button><input type="file" accept="image/*" id="file" hidden></div>
  <button type="button" class="plain" id="removePhoto" style="display:${p.file?'flex':'none'}">Remover foto</button>
  <small>Foto opcional. Sem foto, vale a hora da confirmação.</small>
- <div class="instruments"><div><label for="k">Hodômetro ${r.active?'final':'inicial'} (km)</label><input id="k" required inputmode="numeric" pattern="[0-9]{1,7}" maxlength="7" value="${esc(p.k||'')}" placeholder="Sem pontos">
+ <div class="instruments"><div><label for="k">Hodômetro ${r.active?'final':'inicial'} (km)</label><input id="k" required inputmode="numeric" pattern="[0-9]{1,7}" maxlength="7" value="${esc(p.k||'')}" placeholder="${r.active?esc(r.a.k):'Sem pontos'}">
  <div id="distance"></div></div>
- <div class="fuel"><strong>Combustível</strong><div class="adjust"><div id="gauge">${gauge(p)}</div>
+ <div class="fuel"><strong>Combustível</strong><div class="adjust"><div id="gauge">${gauge(p,r.active?r.a.bars:undefined)}</div>
  <div class="steps"><button type="button" data-step="1" aria-label="Aumentar combustível">+</button><button type="button" data-step="-1" aria-label="Diminuir combustível">−</button></div></div></div></div></section>
  ${stops(r)}</div><div class="actions"><button type="button" onclick="render()">Voltar</button><button class="primary" id="submit">${r.active?'Concluir rota':'Iniciar rota'}${icon('go')}</button></div></form>`
 }
@@ -168,7 +169,7 @@ function render(page='home'){
  $('.adjust').onclick=e=>{
  const key=e.target.closest('[data-bar],[data-step]')
  if(!key)return
- p.bars=key.dataset.step?Math.max(0,Math.min(15,(p.bars??0)+Number(key.dataset.step))):+key.dataset.bar
+ p.bars=key.dataset.step?Math.max(0,Math.min(15,(p.bars??(r.active?r.a.bars:undefined)??0)+Number(key.dataset.step))):+key.dataset.bar
  delete p.f
  $('#gauge').innerHTML=gauge(p)
  if(e.detail===0&&!key.dataset.step)$('#gauge [aria-pressed=true]').focus({preventScroll:true})
