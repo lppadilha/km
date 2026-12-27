@@ -441,14 +441,20 @@ function home(r,h,last){
  ${r.active?!r.a.file?stops(r):'<div class="grid">'+stops(r)+'<section><h2>Painel na saída</h2>'+photo(r.a)+'</section></div>':''}
  <div id="today">${report(false)}</div>`
 }
+const requirePhoto=$('#requirePhoto')
+requirePhoto.checked=localStorage.getItem('requirePhoto')==='1'
+requirePhoto.onchange=()=>{
+ localStorage.setItem('requirePhoto',requirePhoto.checked?'1':'0')
+ if($('#record'))render('form')
+}
 function form(r,p,last){
  return `<form id="record" class="${r.active?'arrival':'departure'}">
  <div class="stage"><i>${icon(r.active?'return':'go')}</i><div><h1>${r.active?'Registrar retorno':'Registrar saída'}</h1><small>${r.active?'Saída com '+info(r.a):last?'Último retorno com '+info(last.b):'Início de uma nova rota'}</small></div><b>${r.active?'2 de 2':'1 de 2'}</b></div>
- <div class="formgrid"><section class="panel"><h2>${icon('camera')}Painel ${r.active?'na chegada':'na saída'}</h2><div id="picture">${photo(p)}</div>
- <div class="uploads"><button type="button" onclick="$('#camera').click()">${icon('camera')}Abrir câmera</button><input type="file" accept="image/*" capture="environment" id="camera" hidden>
+ <div class="formgrid"><section class="panel"><div id="photoPanel" ${requirePhoto.checked||p.file?'':'hidden'}><h2>${icon('camera')}Painel ${r.active?'na chegada':'na saída'}</h2><div id="picture">${photo(p)}</div>
+ <div class="uploads" ${requirePhoto.checked?'':'hidden'}><button type="button" onclick="$('#camera').click()">${icon('camera')}Abrir câmera</button><input type="file" accept="image/*" capture="environment" id="camera" hidden>
  <button type="button" onclick="$('#file').click()">${icon('photo')}Escolher foto</button><input type="file" accept="image/*" id="file" hidden></div>
  <button type="button" class="plain" id="removePhoto" style="display:${p.file?'flex':'none'}">Remover foto</button>
- <small>Foto opcional. Sem foto, vale a hora do registro.</small>
+ <small>${requirePhoto.checked?'Foto obrigatória. Vale o horário da seleção da foto.':'Foto já anexada. Remova para usar o horário do registro.'}</small></div>
  <div class="instruments"><div><label for="k">Hodômetro ${r.active?'final':'inicial'} (km)</label><div class="km-control"><input id="k" required inputmode="numeric" pattern="[0-9]{1,7}" value="${esc(p.k||'')}" placeholder="${esc((r.active?r.a:last?.b)?.k??'Sem pontos')}">${grip('kmGrip','quilometragem')}</div>
  <div id="distance"></div></div>
  <div class="fuel"><strong>Combustível</strong><div class="adjust"><div id="gauge">${gauge(p,(r.active?r.a:last?.b)?.bars)}</div>
@@ -510,6 +516,7 @@ function render(page='home'){
  delete p.file
  delete p.t
  if(!await save())Object.assign(p,old)
+ $('#photoPanel').hidden=!requirePhoto.checked&&!p.file
  $('#picture').innerHTML=photo(p)
  $('#removePhoto').style.display=p.file?'flex':'none'
  lock(false)
@@ -531,6 +538,10 @@ function render(page='home'){
  e.preventDefault()
  const prev=r.active?r.a:last?.b
  const stamp=p.file?p.t:Date.now()
+ if(requirePhoto.checked&&!p.file){
+  $('#photoPanel button').focus()
+  return alert(r.active?'Adicione a foto do painel no retorno.':'Adicione a foto do painel na saída.')
+ }
  if(p.bars==null)return alert('Selecione as barras de combustível.')
  r.route=formatStops(r.route)
  if(!count(r))return alert('Informe pelo menos um destino.')

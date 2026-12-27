@@ -149,6 +149,8 @@ select option{background:var(--card)}
 .stage i,.stage b,#counter{background:var(--tint);color:var(--accent)}
 .uploads{margin:18px 0 8px}.uploads button{flex:1;padding:10px 5px}
 .uploads button:first-child{background:var(--tint);color:var(--accent);border-color:transparent}
+#photoPanel[hidden],#photoPanel .uploads[hidden]{display:none}
+#photoPanel[hidden]+.instruments{margin-top:0;padding-top:0;border-top:none}
 .panel label{margin-top:20px;font-size:15px}
 textarea,input:not([hidden]){padding:12px 15px;width:100%;font-size:16px;display:block;margin-top:10px;resize:vertical}
 textarea{min-height:126px;margin-bottom:6px}
