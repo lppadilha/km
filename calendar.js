@@ -1,6 +1,8 @@
 const calendar=document.getElementById('calendar')
 const monthsPT=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro']
 let cursor,calView,markedDays
+calendar.oncancel=e=>e.preventDefault()
+calendar.onclose=()=>$('#pickPeriod')?.focus({preventScroll:true})
 function openCalendar(){
  cursor=new Date(startOf(anchor,'month'))
  calView=period==='month'?'months':'days'
@@ -11,9 +13,11 @@ function openCalendar(){
 function choosePeriod(t){
  anchor=t
  limit=15
- calendar.close()
+ cursor=new Date(startOf(t,'month'))
+ calView=period==='month'?'months':'days'
  render('history')
- $('#pickPeriod').focus({preventScroll:true})
+ drawCalendar()
+ calendar.querySelector('[aria-pressed=true]')?.focus({preventScroll:true})
 }
 function drawCalendar(){
  const year=cursor.getFullYear(),month=cursor.getMonth()
@@ -61,6 +65,7 @@ function drawCalendar(){
  ${grid}
  <div class="cal-footer">${days?'<small>Com rotas</small>':'<button class="plain" data-action="zoomBack">'+(years?'Voltar aos meses':period==='month'?'Escolher ano':'Voltar ao calendário')+'</button>'}
  <button class="plain" data-action="now">${{day:'Hoje',week:'Esta semana',month:'Este mês'}[period]}</button></div>`
+ calendar.querySelector('.today')?.setAttribute('aria-current','date')
  if(years)$('#jumpYear').onsubmit=e=>{
   e.preventDefault()
   const field=e.target.querySelector('input')
