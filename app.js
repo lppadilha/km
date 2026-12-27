@@ -239,7 +239,7 @@ function formatStops(text){
  return text.normalize('NFC').replace(/[^\p{L}0-9 \n]/gu,'').split('\n').map(line=>line.toLocaleLowerCase('pt-BR')
   .replace(/\p{L}/u,letter=>letter.toLocaleUpperCase('pt-BR'))).join('\n')
 }
-function bindFilteredInput(field,format,commit,allowComposition=true){
+function bindFilteredInput(field,format,commit){
  function update(){
   const raw=field.value
   const formatted=format(raw)
@@ -252,7 +252,7 @@ function bindFilteredInput(field,format,commit,allowComposition=true){
   }
   commit(formatted)
  }
- field.oninput=e=>{if(!allowComposition||!e.isComposing)update()}
+ field.oninput=update
  field.oncompositionend=update
  field.onblur=update
 }
@@ -362,7 +362,7 @@ function render(page='home'){
   p.k=value
   distance()
   save()
- },false)
+ })
  const minKm=Number((r.active?r.a:last?.b)?.k||0)
  bindGrip('kmGrip',step=>{
   const value=Math.max(minKm,Math.min(9999999,Number(p.k||minKm)+step))
