@@ -114,7 +114,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').then
 }).catch(()=>badge.textContent='Offline indisponível')
 else badge.textContent='Sem modo offline'
 function photo(p){
- if(!p.file)return ''
+ if(!p.file)return p.t?`<div><small>${date(p)} · Sem foto</small></div>`:''
  const url=URL.createObjectURL(p.file);urls.push(url)
  return `<img class="preview" alt="Painel" src="${url}"><small>Registro em ${date(p)}</small>`
 }
@@ -130,7 +130,7 @@ function home(r,h,last){
  <h1>${r.active?'Rota em andamento':'Fiat Fiorino'}</h1>
  <p>${r.active?info(r.a)+'<br>Saída em '+date(r.a)+'<br>'+gap(r):last?'Último retorno · '+km(last.b.k)+'<br>'+date(last.b):'Pronto para a próxima entrega?'}</p>
  <button class="primary" onclick="render('form')">${icon(r.active?'return':'plus')}${r.active?'Registrar retorno':r.a.t||r.a.k?'Continuar saída':'Registrar saída'}</button></section>
- ${r.active?'<div class="grid">'+stops(r)+'<section><h2>Painel na saída</h2>'+photo(r.a)+'</section></div>':''}
+ ${r.active?!r.a.file?stops(r):'<div class="grid">'+stops(r)+'<section><h2>Painel na saída</h2>'+photo(r.a)+'</section></div>':''}
  <div id="monthly">${monthly(h)}</div>${routes(h,false)}`
 }
 function form(r,p,last){
@@ -139,7 +139,8 @@ function form(r,p,last){
  <div class="formgrid"><section class="panel"><h2>${icon('camera')}Painel ${r.active?'na chegada':'na saída'}</h2><div id="picture">${photo(p)}</div>
  <div class="uploads"><button type="button" onclick="$('#camera').click()">${icon('camera')}Abrir câmera</button><input type="file" accept="image/*" capture="environment" id="camera" hidden>
  <button type="button" onclick="$('#file').click()">${icon('photo')}Escolher foto</button><input type="file" accept="image/*" id="file" hidden></div>
- <small>O horário é o da seleção da foto.</small>
+ <button type="button" class="plain" id="removePhoto" style="display:${p.file?'flex':'none'}">Remover foto</button>
+ <small>Foto opcional. Sem foto, vale a hora da confirmação.</small>
  <div class="instruments"><div><label for="k">Hodômetro ${r.active?'final':'inicial'} (km)</label><input id="k" required inputmode="numeric" pattern="[0-9]{1,7}" maxlength="7" value="${esc(p.k||'')}" placeholder="Sem pontos">
  <div id="distance"></div></div>
  <div class="fuel"><strong>Combustível</strong><div class="adjust"><div id="gauge">${gauge(p)}</div>
@@ -173,6 +174,16 @@ function render(page='home'){
  if(e.detail===0&&!key.dataset.step)$('#gauge [aria-pressed=true]').focus({preventScroll:true})
  save()
  }
+ $('#removePhoto').onclick=async()=>{
+ const old={...p}
+ lock(true)
+ delete p.file
+ delete p.t
+ if(!await save())Object.assign(p,old)
+ $('#picture').innerHTML=photo(p)
+ $('#removePhoto').style.display=p.file?'flex':'none'
+ lock(false)
+ }
  for(const id of ['camera','file'])$('#'+id).onchange=async e=>{
  const file=e.target.files[0];if(!file)return
  const t=Date.now(),old={...p}
@@ -182,21 +193,23 @@ function render(page='home'){
  Object.assign(p,{t,file})
  if(!await save())Object.assign(p,{t:null,file:null},old)
  $('#picture').innerHTML=photo(p)
+ $('#removePhoto').style.display=p.file?'flex':'none'
  }catch{alert('Não foi possível abrir a foto. Tente outra imagem.')}
  finally{e.target.value='';lock(false)}
  }
  $('#record').onsubmit=async e=>{
  e.preventDefault()
  const prev=r.active?r.a:last?.b
- if(!p.file)return alert('Registre a foto do painel.')
+ const stamp=p.file?p.t:Date.now()
  if(p.bars==null)return alert('Selecione as barras de combustível.')
  if(!count(r))return alert('Informe pelo menos um destino.')
  if(prev&&+p.k<+prev.k)return alert('Hodômetro abaixo da leitura anterior.')
- if(prev&&p.t<prev.t)return alert('Verifique o relógio e refaça a foto.')
+ if(prev&&stamp<prev.t)return alert('Confira o relógio do aparelho e o horário do registro anterior.')
  if(!r.active&&last)r.gap=p.k-last.b.k
- if(!confirm([r.active?'Concluir rota?':'Iniciar rota?',date(p),info(p),r.active?summary(r)+'\n'+fuel(r):gap(r),deliveries(count(r)),places(r).join("\n")].join('\n')))return
+ if(!confirm([r.active?'Concluir rota?':'Iniciar rota?',p.file?date(p):'Sem foto · horário da confirmação',info(p),r.active?summary({...r,b:{...p,t:stamp}})+'\n'+fuel(r):gap(r),deliveries(count(r)),places(r).join("\n")].join('\n')))return
  lock(true)
  const old=structuredClone(data),finish=r.active
+ if(!p.file)p.t=Date.now()
  if(finish){r.active=false;r.deliveries=count(r);r.route=places(r).join('\n');month=monthKey(r.b.t);h.unshift(r);data.current=draft()}else r.active=true
  if(await save()){render(finish?0:'home');navigator.storage?.persist?.().catch(()=>{})}
  else{data=old;render('form')}
@@ -227,10 +240,11 @@ async function exportZip(){
  for(const [i,r] of rows.entries()){
  const folder='Rota-'+(rows.length-i)+'/'
  for(const [key,label] of [['a','Saida'],['b','Retorno']]){
+ if(!r[key].file)continue
  const f=r[key].file,ext=({'image/png':'png','image/jpeg':'jpg','image/webp':'webp','image/heic':'heic'})[f.type]||'img'
  await add(folder+label+'.'+ext,f)
  }
- await add(folder+'Resumo.txt',new Blob([[summary(r),gap(r),fuel(r),deliveries(count(r)),'Saída '+date(r.a)+' '+info(r.a),'Retorno '+date(r.b)+' '+info(r.b),'Destinos',r.route].join('\r\n')]))
+ await add(folder+'Resumo.txt',new Blob([[summary(r),gap(r),fuel(r),deliveries(count(r)),'Saída '+date(r.a)+' '+info(r.a)+(r.a.file?'':' · Sem foto'),'Retorno '+date(r.b)+' '+info(r.b)+(r.b.file?'':' · Sem foto'),'Destinos',r.route].join('\r\n')]))
  }
  const entries=u16(central.length),end=bytes([80,75,5,6,0,0,0,0,...entries,...entries,...u32(central.reduce((n,b)=>n+b.length,0)),...u32(offset),0,0])
  const a=document.createElement('a')
