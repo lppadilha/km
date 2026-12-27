@@ -1,19 +1,21 @@
 const calendar=document.getElementById('calendar')
 const monthsPT=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro']
 let cursor,calView,markedDays
+let lastPick
 calendar.oncancel=e=>e.preventDefault()
 calendar.onclose=()=>$('#pickPeriod')?.focus({preventScroll:true})
 function openCalendar(){
+ lastPick=null
  cursor=new Date(startOf(anchor,'month'))
  calView=period==='month'?'months':'days'
  markedDays=new Set(data.history.map(r=>startOf(r.b.t,'day')))
  drawCalendar()
  calendar.showModal()
 }
-function choosePeriod(t){
+function choosePeriod(t,fromGrid=false){
  anchor=t
  limit=15
- cursor=new Date(startOf(t,'month'))
+ if(!fromGrid)cursor=new Date(startOf(t,'month'))
  calView=period==='month'?'months':'days'
  render('history')
  drawCalendar()
@@ -79,7 +81,12 @@ calendar.onclick=e=>{
  const b=e.target.closest('button')
  if(!b||b.form)return
  const {action,date,choice}=b.dataset
- if(date!==undefined)return choosePeriod(period==='week'?Math.max(+cursor,+date):+date)
+ // A grade é recriada no primeiro toque, então compare o período e não o elemento.
+ const key=date??(period==='month'&&calView==='months'?choice:undefined)
+ const previous=lastPick
+ lastPick=key===undefined?null:{key,time:e.timeStamp}
+ if(lastPick&&previous?.key===key&&e.timeStamp-previous.time<=400)return calendar.close()
+ if(date!==undefined)return choosePeriod(period==='week'?Math.max(+cursor,+date):+date,true)
  if(action==='close')return calendar.close()
  if(action==='now')return choosePeriod(Date.now())
  if(choice!==undefined){
@@ -88,7 +95,7 @@ calendar.onclick=e=>{
    calView='months'
   }else{
    cursor.setMonth(+choice)
-   if(period==='month')return choosePeriod(+cursor)
+   if(period==='month')return choosePeriod(+cursor,true)
    calView='days'
   }
  }else if(action==='zoom'||action==='zoomBack'){
