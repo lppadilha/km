@@ -102,19 +102,83 @@ function totals(history,other,unit,t){
  const gaps=other.filter(x=>startOf(x.to.t,unit)===key)
  return {rows,gaps,stops:rows.reduce((n,r)=>n+count(r),0),mine:rows.reduce((n,r)=>n+(r.b.k-r.a.k),0),others:gaps.reduce((n,x)=>n+x.distance,0)}
 }
+let chartKey=null
+const chartLabels={box:'Entregas',route:'Rotas',road:'Meus km',van:'Km de outros'}
+function series(key,unit,at,rows,gaps){
+ const start=new Date(startOf(at,unit))
+ const length=unit==='day'?24:unit==='week'?7:new Date(start.getFullYear(),start.getMonth()+1,0).getDate()
+ const values=Array(length).fill(0)
+ function add(time,value){
+  const d=new Date(time)
+  const index=unit==='day'?d.getHours():unit==='week'?(d.getDay()+6)%7:d.getDate()-1
+  values[index]+=value
+ }
+ if(key==='van')gaps.forEach(x=>add(x.to.t,x.distance))
+ else rows.forEach(r=>add(r.b.t,key==='box'?count(r):key==='road'?r.b.k-r.a.k:1))
+ return values
+}
+function chartView(key,unit,at,rows,gaps){
+ if(!key)return ''
+ const values=series(key,unit,at,rows,gaps)
+ const peak=Math.max(...values)
+ const top=Math.max(2,Math.ceil(peak/2)*2)
+ const initial=values.indexOf(peak)
+ const fmt=n=>n.toLocaleString('pt-BR')
+ const title=chartLabels[key]+' por '+(unit==='day'?'hora':'dia')
+ const bars=values.map((v,i)=>{
+  const d=new Date(startOf(at,unit));d.setDate(d.getDate()+i)
+  const label=unit==='day'?String(i).padStart(2,'0')+'h':unit==='week'?['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'][i]:String(i+1)
+  const tick=unit==='week'||(unit==='day'?i%4===0:i===0||(i+1)%5===0&&i<values.length-3)||i===values.length-1
+  const when=unit==='day'?label+' – '+String(i).padStart(2,'0')+'h59':d.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'})
+  const value=key==='box'?deliveries(v):key==='route'?fmt(v)+(v===1?' rota':' rotas'):km(v)
+  const text=when+' · '+value
+  return `<button type="button" class="bucket" aria-label="${text}" aria-pressed="${i===initial}" data-value="${v}" onclick="inspectBar(this)" onfocus="inspectBar(this)" onpointerenter="if(event.pointerType==='mouse')inspectBar(this)"><span style="height:${v/top*100}%"></span><small>${tick?label:''}</small></button>`
+ }).join('')
+ return `<section class="history-chart" data-series="${key}">
+ <div class="line"><h2>${title}</h2><button class="plain" aria-label="Fechar gráfico" onclick="toggleChart(null)">✕</button></div>
+ <small>${periodLabel(startOf(at,unit),unit)}</small>
+ <output aria-live="polite"></output>
+ <div class="plot"><div class="scale"><span>${fmt(top)}</span><span>${fmt(top/2)}</span><span>0</span></div><div class="bars">${bars}</div></div>
+ </section>`
+}
+function inspectBar(el){
+ const chart=el.closest('.history-chart')
+ chart.querySelector('.bucket[aria-pressed=true]')?.setAttribute('aria-pressed','false')
+ el.setAttribute('aria-pressed','true')
+ chart.querySelector('output').textContent=el.getAttribute('aria-label')
+}
+function toggleChart(key){
+ const previous=chartKey
+ chartKey=chartKey===key?null:key
+ const area=$('#historyChart')
+ document.querySelectorAll('[data-metric]').forEach(b=>b.setAttribute('aria-expanded',String(chartKey===b.dataset.metric)))
+ if(!chartKey){
+  area.innerHTML=''
+  document.querySelector('[data-metric="'+previous+'"]')?.focus({preventScroll:true})
+  return
+ }
+ const {rows,gaps}=totals(data.history,intervals(data.history,data.current),period,anchor)
+ area.innerHTML=chartView(key,period,anchor,rows,gaps)
+ inspectBar(area.querySelector('[aria-pressed=true]'))
+ area.scrollIntoView({block:'nearest'})
+}
 function report(full){
  const unit=full?period:'day',at=full?anchor:Date.now()
  const h=data.history,other=full?intervals(h,data.current):[]
  const dates=full?[at,Date.now(),...h.map(r=>r.b.t),...other.map(x=>x.to.t)]:[]
  const options=[...new Set(dates.map(t=>startOf(t,unit)))].sort((a,b)=>b-a)
  const current=startOf(at,unit)
- const {rows,stops,mine,others}=totals(h,other,unit,at)
+ const {rows,gaps,stops,mine,others}=totals(h,other,unit,at)
  const metrics=[['box','Entregas',stops],['route','Rotas',rows.length],['road','Meus km',mine]]
  if(full)metrics.push(['van','Km de outros',others])
  return `<div class="report">
  ${full?`<div class="periods">${[['day','Diário'],['week','Semanal'],['month','Mensal']].map(([key,name])=>`<button aria-pressed="${unit===key}" onclick="period='${key}';limit=15;render('history')">${name}</button>`).join('')}</div>`:''}
  ${full?`<div class="line"><h2>Resumo</h2><div class="select">${icon('calendar')}<select aria-label="Período" onchange="anchor=+this.value;limit=15;render('history')">${options.map(t=>`<option value="${t}" ${t===current?'selected':''}>${periodLabel(t,unit)}</option>`).join('')}</select></div></div>`:'<h2>Resumo de hoje</h2>'}
- <div class="metrics">${metrics.map(([key,label,value])=>`<section class="metric"><i>${icon(key)}</i><span>${label}</span><strong>${value.toLocaleString('pt-BR')}</strong></section>`).join('')}</div>
+ <div class="metrics">${metrics.map(([key,label,value])=>{
+ const content=`<i>${icon(key)}</i><span>${label}</span><strong>${value.toLocaleString('pt-BR')}</strong>`
+ return full?`<button class="metric" data-metric="${key}" aria-expanded="${chartKey===key}" aria-controls="historyChart" onclick="toggleChart('${key}')">${content}<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 13V9M8 13V3M13 13V6"/></svg></button>`:`<section class="metric">${content}</section>`
+ }).join('')}</div>
+ ${full?`<div id="historyChart">${chartView(chartKey,unit,at,rows,gaps)}</div>`:''}
  ${unit==='month'?`<button class="primary excel" onclick="exportMonth(this,${current})">${icon('download')}Exportar mês em Excel</button>`:''}
  ${full?'<small>As rotas e entregas contam na data do retorno. Os km de outros contam na próxima saída.</small>':''}
  </div>${routes(rows,full)}`
@@ -199,6 +263,7 @@ function render(page='home'){
  lock(false)
  nav(page,r.active)
  app.innerHTML=(page==='history'?report(true):page==='home'?home(r,h,last):page==='form'?form(r,p,last):detail(h[page]))+'<footer><small>Dados salvos só neste navegador. Exporte antes de limpar os dados do site.</small></footer>'
+ if(page==='history'&&chartKey)inspectBar($('#historyChart .bucket[aria-pressed=true]'))
  scrollTo(0,0)
  if($('#route'))$('#route').oninput=e=>{r.route=e.target.value;$('#counter').textContent=deliveries(count(r));save()}
  if(page!=='form')return

@@ -249,3 +249,26 @@ button.grip{position:relative;flex:none;padding:0;height:50px;touch-action:none;
  #today .metric i{margin-bottom:4px}
  #today .metrics{gap:8px}
 }
+[data-metric=box],[data-series=box]{--series:#465fff}
+[data-metric=route],[data-series=route]{--series:#2083db}
+[data-metric=road],[data-series=road]{--series:#ed692e}
+[data-metric=van],[data-series=van]{--series:#9452e0}
+button.metric{position:relative;text-align:left;border-radius:16px;font-weight:400;min-width:0}
+button.metric>svg{position:absolute;right:12px;top:12px;color:var(--muted);opacity:.7}
+button.metric[aria-expanded=true]{border-color:var(--series);box-shadow:inset 0 0 0 1px var(--series);background:color-mix(in srgb,var(--series) 6%,var(--card))}
+button.metric[aria-expanded=true]>svg{color:var(--series);opacity:1}
+.history-chart{margin-top:14px;padding:16px 20px 20px}
+.history-chart .plain{color:var(--muted);width:36px}
+.history-chart output{display:block;font-size:14px;font-weight:550;margin:12px 0 20px}
+.history-chart output:before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--series);margin-right:7px}
+.plot{display:flex;gap:10px;height:162px;margin:0 8px 21px 0}
+.scale{display:flex;flex-direction:column;justify-content:space-between;margin:-8px 0;font-size:11px;text-align:right;color:var(--muted)}
+.bars{flex:1;display:flex;border-block:1px solid var(--line);background:linear-gradient(transparent calc(50% - .5px),var(--line) calc(50% - .5px),var(--line) calc(50% + .5px),transparent calc(50% + .5px))}
+.bars .bucket{position:relative;display:flex;align-items:end;flex:1;min-width:0;box-shadow:none;padding:0;border:0;background:transparent;border-radius:4px;touch-action:manipulation}
+.bucket span{width:70%;max-width:44px;min-height:3px;background:var(--series);border-radius:5px 5px 0 0;opacity:.55}
+.bucket[data-value="0"] span{background:var(--line)}
+.bucket[aria-pressed=true]{background:color-mix(in srgb,var(--series) 9%,transparent)}
+.bucket[aria-pressed=true] span{background:var(--series);opacity:1}
+.bucket small{position:absolute;top:calc(100% + 7px);font-size:11px;color:var(--muted);pointer-events:none}
+@media(max-width:570px){.history-chart{padding:12px 14px 18px}.plot{height:130px}button.metric>svg{top:8px;right:8px;width:12px}.bucket small{font-size:10px}}
+@media(max-width:380px){button.metric>svg{top:auto;bottom:8px}}
