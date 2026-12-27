@@ -382,6 +382,9 @@ html.picking{overflow:hidden;overscroll-behavior:none}
 #findClient{padding-left:43px;margin:0;background:var(--soft)}
 #clientTotal{color:var(--accent);background:var(--tint);padding:5px 10px;border-radius:16px;font-weight:550}
 .client-row{display:flex;align-items:center;justify-content:start;text-align:left;gap:12px;width:100%;padding:13px 0;border:0;box-shadow:none;border-radius:0;font-size:16px}
+.client-row,.client-row *{-webkit-tap-highlight-color:transparent}
+.client-row:active{transform:none}
+@media(hover:none){.client-row:hover{filter:none}}
 .client-row+.client-row{border-top:1px solid var(--line)}
 .client-row i{width:40px;height:40px;background:var(--tint);color:var(--accent);border-radius:50%;font-style:normal;font-weight:600;font-size:14px;flex:none;justify-content:center}
 .client-row span{min-width:0;overflow-wrap:anywhere}
