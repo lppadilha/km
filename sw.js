@@ -1,4 +1,4 @@
-const version='fiorino-1'
+const version='fiorino-2'
 self.oninstall=e=>e.waitUntil(caches.open(version).then(c=>c.addAll(['./','index.html','app.js','style.css','app.webmanifest','van.svg','192.png','512.png'])))
 self.onactivate=e=>e.waitUntil((async()=>{
  for(const key of await caches.keys())if(key.startsWith('fiorino-')&&key!==version)await caches.delete(key)

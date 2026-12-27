@@ -3,9 +3,39 @@ let db,data,urls=[],limit=15
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 const date=p=>new Date(p.t).toLocaleString('pt-BR'),km=v=>Number(v).toLocaleString('pt-BR')+' km'
 const draft=()=>({route:'',a:{},b:{}})
-const info=p=>km(p.k)+' · Tanque em '+p.f+'%'
+const places=r=>r.route.split(/\r?\n/).map(s=>s.trim()).filter(Boolean)
+const count=r=>places(r).length
+const deliveries=n=>n+' entrega'+(n===1?'':'s')
+const bars=n=>n+' barra'+(n===1?'':'s')+(n===1?' · reserva':'')
+const level=p=>p.bars==null?p.f+'%':bars(p.bars)
+const info=p=>km(p.k)+' · '+level(p)
 const gap=r=>r.gap==null?'':km(r.gap)+' desde o retorno anterior'
-const fuel=r=>'Variação do marcador: '+(r.b.f-r.a.f)+' pontos percentuais'
+function fuel({a,b}){
+ if(a.bars==null&&b.bars==null)return 'Variação do marcador: '+(b.f-a.f)+' pontos percentuais'
+ if(a.bars==null||b.bars==null)return 'Combustível: '+level(a)+' → '+level(b)
+ const d=b.bars-a.bars
+ return 'Variação: '+(d>0?'+':'')+d+(Math.abs(d)===1?' barra':' barras')
+}
+const monthKey=t=>{const d=new Date(t);return d.getFullYear()*12+d.getMonth()}
+let month=monthKey(Date.now())
+function monthly(history){
+ const months=[...new Set([monthKey(Date.now()),...history.map(r=>monthKey(r.b.t))])].sort((a,b)=>b-a)
+ const rows=history.filter(r=>monthKey(r.b.t)===month)
+ const total=rows.reduce((n,r)=>n+count(r),0)
+ return `<div class="monthHead"><label for="month">Entregas do mês</label><select id="month" onchange="month=+this.value;$('#monthly').innerHTML=monthly(data.history)">${months.map(m=>`<option value="${m}" ${m===month?'selected':''}>${new Date(Math.floor(m/12),m%12,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}</option>`).join('')}</select></div>
+ <div class="metrics"><div><strong>${total}</strong> Entregas</div><div><strong>${rows.length}</strong> Rotas</div><div><strong>${rows.reduce((s,r)=>s+(r.b.k-r.a.k),0).toLocaleString('pt-BR')}</strong> Km em rota</div></div><small>Rotas concluídas no mês do retorno</small>`
+}
+function gauge(p){
+ const n=p.bars
+ return `<div class="meter">
+ <div class="tank">${['F','¾','½','¼'].map((mark,i)=>`<div class="quarter" data-mark="${mark}">${Array.from({length:4},(_,j)=>{
+ const v=Math.max(1,15-i*4-j)
+ return `<button aria-label="${bars(v)}" type="button" class="segment ${v===1?'reserve':''} ${n>=v?'lit':''}" data-bar="${v}"></button>`
+ }).join('')}</div>`).join('')}<span>E</span></div>
+ <div class="levels"><div class="reading" aria-live="polite">${n==null?'Selecione o nível':bars(n)}</div>
+ <div class="keys">${Array.from({length:16},(_,i)=>`<button type="button" data-bar="${i}" aria-pressed="${i===n}">${i}</button>`).join('')}</div>
+ <small>0 = vazio · 15 = cheio<br>As duas barras da reserva valem 1.</small></div></div>`
+}
 function summary(r){
  const s=Math.floor((r.b.t-r.a.t)/1000)
  return km(r.b.k-r.a.k)+' · '+(s>=3600?Math.floor(s/3600)+' h ':'')+(s<60?s+' s':Math.floor(s/60)%60+' min')
@@ -35,41 +65,54 @@ function photo(p){
  const url=URL.createObjectURL(p.file);urls.push(url)
  return `<img class="preview" alt="Painel" src="${url}"><small>Registro em ${date(p)}</small>`
 }
-function stops(r){return `<section><label>Destinos<textarea id="route" placeholder="Trael&#10;Ideale&#10;Centro Aço">${esc(r.route)}</textarea></label><small>Um por linha. A lista é salva enquanto você digita.</small></section>`}
+function stops(r){return `<section><div class="monthHead"><label for="route">${r.active?'Destinos da rota':'Destinos'}</label><b id="counter">${deliveries(count(r))}</b></div><textarea id="route">${esc(r.route)}</textarea><small>Uma entrega por linha. ${r.active?'Retire os locais que não visitou.':'A lista é salva automaticamente.'}</small></section>`}
 const back='<button class="plain" onclick="render()">← Voltar ao diário</button>'
 function home(r,h,last){
- return `<div class="hero"><div><div class="tag">${r.active?'Em andamento':'Diário de bordo'}</div>
+ return `<div class="hero ${r.active?'returning':''}"><div><div class="tag">${r.active?'Em andamento':'Diário de bordo'}</div>
  <h1>${r.active?'Rota atual':'Minhas entregas'}</h1>
  <p>${r.active?info(r.a)+'<br>Saída em '+date(r.a)+'<br>'+gap(r):last?'Último retorno · '+km(last.b.k)+'<br>'+date(last.b):'Registre a saída, os destinos e o retorno da sua Fiorino.'}</p>
- <button class="primary" onclick="render('form')">${r.active?'Registrar retorno →':r.a.t||r.a.k?'Continuar saída →':'＋ Registrar saída'}</button></div></div>
+ <button class="primary" onclick="render('form')">${r.active?'↩ Registrar retorno':r.a.t||r.a.k?'Continuar saída →':'＋ Registrar saída'}</button></div></div>
  ${r.active?stops(r)+'<section><b>Painel na saída</b>'+photo(r.a)+'</section>':''}
+ <section id="monthly">${monthly(h)}</section>
  <div class="line"><h2>Histórico</h2>${h.length?'<button id="export" onclick="exportZip()">↓ Exportar ZIP</button>':''}</div>
- ${h.length?h.slice(0,limit).map((item,i)=>`<section><div class="tag">${date(item.a)}</div><h2>${summary(item)}</h2><p>${esc(item.route.split(/\n+/).join(' • '))}</p><small>${gap(item)}</small><div><button class="plain" onclick="render(${i})">Ver registros e fotos →</button></div></section>`).join(''):`<section class="empty"><svg width="42" height="42" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="10" cy="10" r="4"/><circle cx="30" cy="30" r="4"/><path d="M14 10H27A5 5 0 0 1 27 20H13A5 5 0 0 0 13 30H26"/></svg><b>Nenhuma rota concluída</b><p>Suas entregas vão aparecer aqui após o primeiro retorno.</p></section>`}
+ ${h.length?h.slice(0,limit).map((item,i)=>`<section><div class="tag">${date(item.a)} · ${deliveries(count(item))}</div><h2>${summary(item)}</h2><p>${esc(places(item).join(' • '))}</p><small>${gap(item)}</small><div><button class="plain" onclick="render(${i})">Ver registros e fotos →</button></div></section>`).join(''):`<section class="empty"><svg width="42" height="42" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="10" cy="10" r="4"/><circle cx="30" cy="30" r="4"/><path d="M14 10H27A5 5 0 0 1 27 20H13A5 5 0 0 0 13 30H26"/></svg><b>Nenhuma rota concluída</b><p>Suas entregas vão aparecer aqui após o primeiro retorno.</p></section>`}
  ${h.length>limit?'<button onclick="limit+=15;render()">Mostrar mais</button>':''}`
 }
 function form(r,p,last){
- return back+`<h1>Registrar ${r.active?'retorno':'saída'}</h1><form id="record">
- <section><h2>Foto do painel</h2><div id="picture">${photo(p)}</div>
+ return back+`<form id="record" class="${r.active?'arrival':'departure'}"><div class="stage"><div class="tag">${r.active?'02 / 02   ·   Fim da rota':'01 / 02   ·   Início da rota'}</div><h1>${r.active?'↩ Registrar retorno':'↗ Registrar saída'}</h1><div>${r.active?'Saiu com '+info(r.a)+' · '+deliveries(count(r)):last?'Último retorno com '+info(last.b):'Fotografe o painel antes de sair.'}</div></div>
+ <section><h2>Painel ${r.active?'na chegada':'na saída'}</h2><div id="picture">${photo(p)}</div>
  <div><label class="camera">Abrir câmera<input type="file" accept="image/*" capture="environment" id="camera" style="display:none"></label>
  <label class="camera">Escolher foto<input type="file" accept="image/*" id="file" style="display:none"></label></div>
  <small>O horário é o do registro no app, mesmo ao escolher uma foto antiga.</small></section>
- <section><h2>Leitura do painel</h2><p>${r.active?'Saída: '+km(r.a.k):last?'Último retorno: '+km(last.b.k):'Use quilômetros inteiros, sem ponto.'}</p>
- <div class="grid"><label>Hodômetro (km)<input id="k" required inputmode="numeric" pattern="[0-9]{1,7}" maxlength="7" value="${esc(p.k||'')}" placeholder="125430"></label>
- <label>Combustível (%)<input id="f" required inputmode="numeric" pattern="[0-9]{1,3}" maxlength="3" value="${esc(p.f||'')}" placeholder="0 a 100"></label></div>
- <small>¼ = 25% · ½ = 50% · ¾ = 75% · Cheio = 100%</small></section>
- ${stops(r)}<button class="action" id="submit">Conferir e ${r.active?'concluir':'iniciar'} rota</button></form>`
+ <section><label>Hodômetro ${r.active?'final':'inicial'} (km)<input id="k" required inputmode="numeric" pattern="[0-9]{1,7}" maxlength="7" value="${esc(p.k||'')}" placeholder="125430"></label>
+ <div id="distance"></div></section>
+ <section><h2>Combustível ${r.active?'no retorno':'na saída'}</h2><p>Toque na barra mais alta acesa ou no número.</p><div id="gauge">${gauge(p)}</div></section>
+ ${stops(r)}<button class="action" id="submit">${r.active?'Concluir rota e salvar entregas':'Iniciar rota →'}</button></form>`
 }
 function detail(item){
- return back+`<h1>${summary(item)}</h1><section><div class="tag">Rota concluída</div><p>${fuel(item)}<br>${gap(item)}</p><b>Destinos</b><div class="note">${esc(item.route)}</div></section><div class="grid">${['a','b'].map(s=>`<section><h2>${s==='a'?'Saída':'Retorno'}</h2>${info(item[s])}${photo(item[s])}</section>`).join('')}</div>`
+ return back+`<h1>${summary(item)}</h1><section><div class="tag">Rota concluída · ${deliveries(count(item))}</div><p>${fuel(item)}<br>${gap(item)}</p><b>Destinos</b><div class="note">${esc(item.route)}</div></section><div class="grid">${['a','b'].map(s=>`<section><h2>${s==='a'?'Saída':'Retorno'}</h2>${info(item[s])}${photo(item[s])}</section>`).join('')}</div>`
 }
 function render(page='home'){
  urls.forEach(u=>URL.revokeObjectURL(u));urls=[]
  const {current:r,history:h}=data,last=h[0],p=r.active?r.b:r.a
  app.innerHTML=(page==='home'?home(r,h,last):page==='form'?form(r,p,last):detail(h[page]))+'<footer><small>Dados salvos só neste navegador. Exporte antes de limpar os dados do site.</small></footer>'
  scrollTo(0,0)
- if($('#route'))$('#route').oninput=e=>{r.route=e.target.value;save()}
+ if($('#route'))$('#route').oninput=e=>{r.route=e.target.value;$('#counter').textContent=deliveries(count(r));save()}
  if(page!=='form')return
- for(const key of ['k','f'])$('#'+key).oninput=e=>{p[key]=e.target.value;save()}
+ function distance(){
+ const prev=r.active?r.a:last?.b
+ $('#distance').textContent=p.k&&prev&&+p.k>=+prev.k?km(p.k-prev.k)+(r.active?' nesta rota':' desde o retorno anterior'):''
+ }
+ distance()
+ $('#k').oninput=e=>{p.k=e.target.value;distance();save()}
+ $('#gauge').onclick=e=>{
+ const key=e.target.closest('[data-bar]')
+ if(!key)return
+ p.bars=+key.dataset.bar
+ delete p.f
+ $('#gauge').innerHTML=gauge(p)
+ save()
+ }
  for(const id of ['camera','file'])$('#'+id).onchange=async e=>{
  const file=e.target.files[0];if(!file)return
  const t=Date.now(),old={...p}
@@ -86,15 +129,15 @@ function render(page='home'){
  e.preventDefault()
  const prev=r.active?r.a:last?.b
  if(!p.file)return alert('Registre a foto do painel.')
- if(+p.f>100)return alert('Informe o combustível de 0 a 100%.')
- if(!r.route.trim())return alert('Informe pelo menos um destino.')
+ if(p.bars==null)return alert('Selecione as barras de combustível.')
+ if(!count(r))return alert('Informe pelo menos um destino.')
  if(prev&&+p.k<+prev.k)return alert('Hodômetro abaixo da leitura anterior.')
  if(prev&&p.t<prev.t)return alert('Verifique o relógio e refaça a foto.')
  if(!r.active&&last)r.gap=p.k-last.b.k
- if(!confirm([r.active?'Concluir rota?':'Iniciar rota?',date(p),info(p),r.active?summary(r)+'\n'+fuel(r):gap(r),r.route].join('\n')))return
+ if(!confirm([r.active?'Concluir rota?':'Iniciar rota?',date(p),info(p),r.active?summary(r)+'\n'+fuel(r):gap(r),deliveries(count(r)),places(r).join("\n")].join('\n')))return
  lock(true)
  const old=structuredClone(data),finish=r.active
- if(finish){r.active=false;h.unshift(r);data.current=draft()}else r.active=true
+ if(finish){r.active=false;r.deliveries=count(r);r.route=places(r).join('\n');month=monthKey(r.b.t);h.unshift(r);data.current=draft()}else r.active=true
  if(await save()){render(finish?0:'home');navigator.storage?.persist?.().catch(()=>{})}
  else{data=old;render('form')}
  }
@@ -127,9 +170,9 @@ async function exportZip(){
  const f=r[key].file,ext=({'image/png':'png','image/jpeg':'jpg','image/webp':'webp','image/heic':'heic'})[f.type]||'img'
  await add(folder+label+'.'+ext,f)
  }
- await add(folder+'Resumo.txt',new Blob([[summary(r),gap(r),fuel(r),'Saída '+date(r.a)+' '+info(r.a),'Retorno '+date(r.b)+' '+info(r.b),'Destinos',r.route].join('\r\n')]))
+ await add(folder+'Resumo.txt',new Blob([[summary(r),gap(r),fuel(r),deliveries(count(r)),'Saída '+date(r.a)+' '+info(r.a),'Retorno '+date(r.b)+' '+info(r.b),'Destinos',r.route].join('\r\n')]))
  }
- const count=u16(central.length),end=bytes([80,75,5,6,0,0,0,0,...count,...count,...u32(central.reduce((n,b)=>n+b.length,0)),...u32(offset),0,0])
+ const entries=u16(central.length),end=bytes([80,75,5,6,0,0,0,0,...entries,...entries,...u32(central.reduce((n,b)=>n+b.length,0)),...u32(offset),0,0])
  const a=document.createElement('a')
  a.href=URL.createObjectURL(new Blob([...parts,...central,end],{type:'application/zip'}));a.download='Fiorino-'+rows.length+'-rotas.zip';a.click()
  setTimeout(()=>URL.revokeObjectURL(a.href),60000)
