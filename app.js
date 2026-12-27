@@ -231,6 +231,11 @@ function openTodayHistory(){
  chartKey='box'
  limit=15
  render('history')
+ const section=$('.recent')
+ const heading=section.querySelector('h2')
+ heading.tabIndex=-1
+ heading.focus({preventScroll:true})
+ section.scrollIntoView({block:'start',behavior:'instant'})
 }
 function routes(h,full){
  return `<section class="recent"><div class="line"><h2>${full?'Rotas do período':'Rotas de hoje'}</h2>${!full&&data.history.length?`<button class="plain" onclick="openTodayHistory()">Ver todas ${icon('right')}</button>`:''}</div>
