@@ -60,6 +60,7 @@ const brand='<div class="brand"><i>'+icon('van')+'</i>Diário da Fiorino</div>'
 $('#logo').innerHTML=brand
 $('#mobile').innerHTML=brand
 function theme(dark){
+ document.querySelector('meta[name="theme-color"]').content=dark?'#182230':'#ffffff'
  document.body.classList.toggle('dark',dark)
  $('#theme').innerHTML=icon(dark?'sun':'moon')
  localStorage.setItem('theme',dark?'dark':'light')
@@ -151,9 +152,9 @@ req.onerror=()=>app.textContent='Armazenamento indisponível. Use uma janela nor
 req.onsuccess=()=>{
  db=req.result
  const read=db.transaction('routes').objectStore('routes').get('diary')
- read.onsuccess=()=>{data=read.result||{current:draft(),history:[]};render()}
+ read.onsuccess=()=>{data=read.result||{current:draft(),history:[]};render(sessionStorage.getItem("resumeForm")?"form":"home");sessionStorage.removeItem("resumeForm")}
 }
-if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
  badge.textContent='✓ Pronto offline';badge.className='ready'
 }).catch(()=>badge.textContent='Offline indisponível')
 else badge.textContent='Sem modo offline'
@@ -185,10 +186,10 @@ function form(r,p,last){
  <button type="button" onclick="$('#file').click()">${icon('photo')}Escolher foto</button><input type="file" accept="image/*" id="file" hidden></div>
  <button type="button" class="plain" id="removePhoto" style="display:${p.file?'flex':'none'}">Remover foto</button>
  <small>Foto opcional. Sem foto, vale a hora da confirmação.</small>
- <div class="instruments"><div><label for="k">Hodômetro ${r.active?'final':'inicial'} (km)</label><input id="k" required inputmode="numeric" pattern="[0-9]{1,7}" maxlength="7" value="${esc(p.k||'')}" placeholder="${r.active?esc(r.a.k):'Sem pontos'}">
+ <div class="instruments"><div><label for="k">Hodômetro ${r.active?'final':'inicial'} (km)</label><div class="km-control"><input id="k" required inputmode="numeric" pattern="[0-9]{1,7}" maxlength="7" value="${esc(p.k||'')}" placeholder="${r.active?esc(r.a.k):'Sem pontos'}">${grip('kmGrip','quilometragem')}</div>
  <div id="distance"></div></div>
  <div class="fuel"><strong>Combustível</strong><div class="adjust"><div id="gauge">${gauge(p,r.active?r.a.bars:undefined)}</div>
- <div class="steps"><button type="button" data-step="1" aria-label="Aumentar combustível">+</button><button type="button" data-step="-1" aria-label="Diminuir combustível">−</button></div></div></div></div></section>
+ <div class="steps"><button type="button" data-step="1" aria-label="Aumentar combustível">+</button>${grip('fuelGrip','combustível')}<button type="button" data-step="-1" aria-label="Diminuir combustível">−</button></div></div></div></div></section>
  ${stops(r)}</div><div class="actions"><button type="button" onclick="render()">Voltar</button><button class="primary" id="submit">${r.active?'Concluir rota':'Iniciar rota'}${icon('go')}</button></div></form>`
 }
 function detail(item){
@@ -210,14 +211,28 @@ function render(page='home'){
  }
  distance()
  $('#k').oninput=e=>{p.k=e.target.value;distance();save()}
+ const minKm=Number((r.active?r.a:last?.b)?.k||0)
+ bindGrip('kmGrip',step=>{
+  const value=Math.max(minKm,Math.min(9999999,Number(p.k||minKm)+step))
+  if(!Number.isFinite(value))return
+  $('#k').value=p.k=String(value)
+  distance()
+  save()
+ })
+ function setFuel(value){
+  p.bars=Math.max(0,Math.min(15,value))
+  delete p.f
+  $('#gauge').innerHTML=gauge(p)
+  save()
+ }
+ const adjustFuel=step=>setFuel((p.bars??(r.active?r.a.bars:last?.b.bars)??0)+step)
+ bindGrip('fuelGrip',adjustFuel)
  $('.adjust').onclick=e=>{
  const key=e.target.closest('[data-bar],[data-step]')
  if(!key)return
- p.bars=key.dataset.step?Math.max(0,Math.min(15,(p.bars??(r.active?r.a.bars:undefined)??0)+Number(key.dataset.step))):+key.dataset.bar
- delete p.f
- $('#gauge').innerHTML=gauge(p)
+ if(key.dataset.step)adjustFuel(+key.dataset.step)
+ else setFuel(+key.dataset.bar)
  if(e.detail===0&&!key.dataset.step)$('#gauge [aria-pressed=true]').focus({preventScroll:true})
- save()
  }
  $('#removePhoto').onclick=async()=>{
  const old={...p}

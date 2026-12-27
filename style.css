@@ -104,8 +104,8 @@ i{background:var(--soft);flex:none;justify-content:center;border-radius:12px;wid
 header{height:76px;padding:0 32px;border-bottom:1px solid var(--line);gap:16px}
 #heading{font-size:21px;font-weight:600}#mobile{display:none}
 #status{margin-left:auto;font-size:13px;white-space:nowrap}
-.ready,.state,#counter,.stage b{color:#027a48;background:#ecfdf3;font-weight:500;border-radius:30px;padding:5px 11px;font-size:13px}
-.dark .ready,.dark .state{color:#75e0a7;background:#143c35}
+.ready,.state,#counter,.stage b{color:var(--accent);background:var(--tint);font-weight:500;border-radius:30px;padding:5px 11px;font-size:13px}
+
 #theme{width:42px;min-height:42px;border-radius:50%;padding:0}
 main{max-width:1160px;margin:auto;padding:28px 32px 40px}
 section, .stage{padding:24px;border:1px solid var(--line);background:var(--card);border-radius:16px;min-width:0}
@@ -130,7 +130,7 @@ select option{background:var(--card)}
 .metrics{margin-top:14px}
 .metric{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:0 16px}
 .metric i{grid-row:1/3;width:52px;height:52px;color:var(--accent);background:var(--tint)}
-.metric:nth-child(2) i{background:#ecfdf3;color:#039855}
+.metric:nth-child(2) i{background:#e6f3ff;color:#175cd3}
 .metric:nth-child(3) i{background:#fff6ed;color:#e04f16}
 .metric span{color:var(--muted);font-size:14px}
 .metric strong{font-size:28px;line-height:1.2;letter-spacing:-.5px;font-weight:600}
@@ -230,3 +230,19 @@ dialog{background:var(--card);border:none;border-radius:16px;padding:16px}dialog
 @media(max-width:800px){.metrics{grid-template-columns:1fr 1fr;gap:10px}.metric{display:grid;grid-template-columns:auto 1fr;gap:0 9px}.metric i{margin:0}.metric strong{font-size:22px}.metric span{font-size:13px}.recent .line button{padding:8px;min-height:38px}}
 @media(max-width:380px){.metric{padding:11px 8px}.metric i{width:29px;height:32px}.metric span{font-size:12px}.report .select select{font-size:12px}}
 .excel{width:100%;margin-top:14px}
+#refresh{padding:8px 12px;min-height:40px;color:var(--accent)}
+#refresh.busy svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#notice{position:fixed;z-index:10;bottom:calc(90px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--text);color:var(--card);box-shadow:var(--shadow-theme-md);border-radius:12px;padding:12px 18px;width:max-content;max-width:90vw}
+.km-control{display:flex;gap:5px;align-items:center;margin-top:8px}
+.km-control #k{flex:1;min-width:0;margin:0;padding-inline:9px}
+.adjust .steps{gap:3px}
+.steps button,.grip{width:44px;min-height:42px}
+button.grip{position:relative;flex:none;padding:0;height:50px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:ns-resize;background:var(--soft);box-shadow:none;border:1px solid var(--line);color:var(--muted)}
+.grip:before,.grip:after,.grip span{content:'';display:block;position:absolute;border-radius:2px;width:19px;height:1px;left:50%;top:50%;transform:translate(-50%,-50%);background:currentColor;pointer-events:none}
+.grip:before{margin-top:-6px}.grip:after{margin-top:6px}
+.grip span{height:3px;width:24px}
+.grip.dragging,.grip:focus-visible{background:var(--tint);color:var(--accent);border-color:currentColor}
+@media(max-width:600px){#refresh{width:36px;min-height:36px;border-radius:50%;padding:0;flex:none}#refresh span{display:none}header{gap:7px;padding-inline:12px}}
+@media(max-width:410px){#status.ready{font-size:0}#status.ready:after{content:'Offline ✓';font-size:11px}}
+@media(max-width:365px){#status{display:none}#refresh{margin-left:auto}.instruments{gap:6px}.fuel{padding-left:5px}.km-control #k{padding-inline:5px}.steps button,.grip{width:40px}}
