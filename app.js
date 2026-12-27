@@ -313,7 +313,8 @@ function suggestStops(field){
    option.append(info)
    option.onpointerdown=e=>e.preventDefault()
    option.onclick=()=>{
-    field.setRangeText(c.name,start,lineEnd,'end')
+    const emptyNext=end>=0&&(end+1===field.value.length||field.value[end+1]==='\n')
+    field.setRangeText(c.name+'\n',start,lineEnd+(emptyNext?1:0),'end')
     field.focus({preventScroll:true})
     field.dispatchEvent(new Event('input',{bubbles:true}))
     clear()
@@ -395,7 +396,7 @@ function bindStops(field,r,editing=false){
  })
  suggestStops(field)
 }
-function stops(r,editing=false){return `<section><div class="line"><label for="route">${icon('pin')}Destinos</label><b id="counter">${deliveries(count(r))}</b></div><textarea id="route" autocapitalize="sentences">${esc(r.route)}</textarea><small>Uma entrega por linha. ${editing?'Salve para confirmar as alterações.':r.active?'Remova os locais que não visitou.':'A lista é salva automaticamente.'}</small></section>`}
+function stops(r,editing=false){return `<section><div class="line"><label for="route">${icon('pin')}Destinos</label><b id="counter">${deliveries(count(r))}</b></div><textarea id="route" autocorrect="off" autocomplete="off" spellcheck="false" autocapitalize="off">${esc(r.route)}</textarea><small>Uma entrega por linha. ${editing?'Salve para confirmar as alterações.':r.active?'Remova os locais que não visitou.':'A lista é salva automaticamente.'}</small></section>`}
 const back='<button class="plain" onclick="render()">'+icon('back')+' Painel</button>'
 function destinationList(item,compact=false){
  const original=item.initialStops
