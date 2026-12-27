@@ -174,6 +174,9 @@ dialog{background:var(--card);border:none;border-radius:16px;padding:16px}dialog
 .segment{box-shadow:none;border:0;border-radius:0;background:white;min-height:0;height:8px;padding:1px 0;touch-action:manipulation}
 .segment:before{content:"";width:100%;height:100%;border:1px solid #0002;box-sizing:border-box}
 .segment.lit:before{background:black}
+.segment.initial-level{position:relative}
+.segment.initial-level:after{content:"";position:absolute;right:calc(100% + 3px);top:1px;border:3px solid transparent;border-left:5px solid #667085;border-right:0}
+.empty-tank.hint[aria-pressed=true]{background:black;box-shadow:0 0 0 2px #d0d5dd}
 .segment:focus-visible{outline:2px dashed black;outline-offset:2px;z-index:1}
 .empty-tank{border:none;box-shadow:none;top:auto;bottom:-13px;left:calc(100% + 2px);border-radius:4px;width:26px;min-height:26px;padding:0;background:white}
 .empty-tank[aria-pressed=true]{background:black;color:white}

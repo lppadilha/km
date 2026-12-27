@@ -182,13 +182,12 @@ function report(full){
  ${full?'<small>As rotas e entregas contam na data do retorno. Os km de outros contam na próxima saída.</small>':''}
  </div>${routes(rows,full)}`
 }
-function gauge(p,previous){
+function gauge(p,hint){
  const n=p.bars
- const hint=n==null?previous:undefined
  return `<div class="meter" role="group" aria-label="Nível do tanque">
  <div class="tank">${['F','','1/2',''].map((mark,i)=>`<div class="quarter" data-mark="${mark}">${Array.from({length:4},(_,j)=>{
  const v=Math.max(1,15-i*4-j)
- return `<button aria-label="${bars(v)}" aria-pressed="${n===v}" type="button" class="segment ${n>=v?'lit':hint>=v?'hint':''}" data-bar="${v}"></button>`
+ return `<button aria-label="${bars(v)}" aria-pressed="${n===v}" type="button" class="segment ${n>=v?'lit':hint>=v?'hint':''} ${hint===v&&i*4+j<15?'initial-level':''}" data-bar="${v}"></button>`
  }).join('')}</div>`).join('')}
  <button type="button" class="empty-tank ${hint===0?'hint':''}" data-bar="0" aria-pressed="${n===0}" aria-label="Tanque vazio">E</button>
  <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32"><path d="M2 28h19v-3h-2V5q0-3-3-3H7Q4 2 4 5v20H2z"/><path fill="white" d="M7 5h9v9H7z"/><path d="M18 15h2q3 0 3 3v5a3 3 0 0 0 6 0V11l-6-6" fill="none" stroke="black" stroke-width="2"/><circle cx="27" cy="11" r="3"/></svg>
@@ -318,7 +317,7 @@ function render(page='home'){
  function setFuel(value){
   p.bars=Math.max(0,Math.min(15,value))
   delete p.f
-  $('#gauge').innerHTML=gauge(p)
+  $('#gauge').innerHTML=gauge(p,r.active?r.a.bars:undefined)
   save()
  }
  const adjustFuel=step=>setFuel((p.bars??(r.active?r.a.bars:last?.b.bars)??0)+step)
