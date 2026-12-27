@@ -154,6 +154,14 @@ textarea{min-height:126px;margin-bottom:6px}
 #distance{font-size:14px;color:var(--accent);margin-top:5px}
 .actions{justify-content:flex-end}.actions button{min-height:48px}
 .note{white-space:pre-line;overflow-wrap:anywhere;margin-top:10px}
+.row b:has(.stop-change){white-space:normal;overflow-wrap:anywhere;line-height:1.8}
+.stop-change{padding:1px 5px;border-radius:5px;font-weight:550;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.stop-change>span{font-weight:700}
+.stop-change.added{color:#067647;background:#ecfdf3}
+.stop-change.removed{color:#b42318;background:#fef3f2}
+.dark .stop-change.added{color:#75e0a7;background:#123b34}
+.dark .stop-change.removed{color:#fda29b;background:#49272d}
+.note:has(.stop-change){line-height:1.95}
 .preview{width:100%;max-height:270px;object-fit:contain;background:#101828;display:block;border-radius:10px;margin:14px 0;cursor:zoom-in}
 dialog{background:var(--card);border:none;border-radius:16px;padding:16px}dialog img{max-width:88vw;max-height:78vh;display:block;margin-top:10px}dialog::backdrop{background:#101828bb}
 .instruments{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:18px;margin-top:16px;border-top:1px solid var(--line);padding-top:15px}

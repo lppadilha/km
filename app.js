@@ -247,8 +247,29 @@ function bindStops(field,r){
 }
 function stops(r){return `<section><div class="line"><label for="route">${icon('pin')}Destinos</label><b id="counter">${deliveries(count(r))}</b></div><textarea id="route" autocapitalize="sentences">${esc(r.route)}</textarea><small>Uma entrega por linha. ${r.active?'Remova os locais que não visitou.':'A lista é salva automaticamente.'}</small></section>`}
 const back='<button class="plain" onclick="render()">'+icon('back')+' Painel</button>'
+function destinationList(item,compact=false){
+ const original=item.initialStops
+ const final=places(item)
+ if(!original)return esc(final.join(compact?' · ':'\n'))
+ const key=name=>name.normalize().toLocaleLowerCase('pt-BR').replace(/\s+/g,' ')
+ const remaining=new Map()
+ for(const name of original)remaining.set(key(name),(remaining.get(key(name))||0)+1)
+ function take(name){
+  const id=key(name),n=remaining.get(id)
+  if(!n)return false
+  remaining.set(id,n-1)
+  return true
+ }
+ function change(name,added){
+  const cls=added?'added':'removed',label=added?'Adicionado':'Removido'
+  return '<span class="stop-change '+cls+'"><span role="img" aria-label="'+label+'">'+(added?'+':'−')+'</span> '+esc(name)+'</span>'
+ }
+ const rows=final.map(name=>take(name)?esc(name):change(name,true))
+ for(const name of original)if(take(name))rows.push(change(name,false))
+ return rows.join(compact?' · ':'\n')
+}
 function routeRow(item){
- return `<button class="row" onclick="render(${data.history.indexOf(item)})"><i>${icon('route')}</i><span><b>${esc(places(item).join(' · '))}</b><small>${date(item.a)} · ${deliveries(count(item))}</small></span><strong>${summary(item).split(' · ')[0]}<small>${summary(item).split(' · ')[1]}</small></strong>${icon('right')}</button>`
+ return `<button class="row" onclick="render(${data.history.indexOf(item)})"><i>${icon('route')}</i><span><b>${destinationList(item,true)}</b><small>${date(item.a)} · ${deliveries(count(item))}</small></span><strong>${summary(item).split(' · ')[0]}<small>${summary(item).split(' · ')[1]}</small></strong>${icon('right')}</button>`
 }
 function showMoreRoutes(button){
  const rows=data.history.filter(r=>startOf(r.b.t,period)===startOf(anchor,period))
@@ -288,7 +309,7 @@ function form(r,p,last){
 }
 function detail(item){
  return `<button class="plain" onclick="render('history')">${icon('back')} Histórico</button>
- <section><div class="line"><h1>${summary(item)}</h1><b id="counter">${deliveries(count(item))}</b></div><p>${fuel(item)}<br>${gap(item)}</p><h2>${icon('pin')}Destinos</h2><div class="note">${esc(item.route)}</div></section><div class="grid">${['a','b'].map(s=>`<section><h2>${icon(s==='a'?'go':'return')}${s==='a'?'Saída':'Retorno'}</h2>${info(item[s])}${photo(item[s])}</section>`).join('')}</div>`
+ <section><div class="line"><h1>${summary(item)}</h1><b id="counter">${deliveries(count(item))}</b></div><p>${fuel(item)}<br>${gap(item)}</p><h2>${icon('pin')}Destinos</h2><div class="note">${destinationList(item)}</div></section><div class="grid">${['a','b'].map(s=>`<section><h2>${icon(s==='a'?'go':'return')}${s==='a'?'Saída':'Retorno'}</h2>${info(item[s])}${photo(item[s])}</section>`).join('')}</div>`
 }
 function render(page='home'){
  urls.forEach(u=>URL.revokeObjectURL(u));urls=[]
@@ -365,7 +386,7 @@ function render(page='home'){
  lock(true)
  const old=structuredClone(data),finish=r.active
  if(!p.file)p.t=stamp
- if(finish){r.active=false;r.deliveries=count(r);r.route=places(r).join('\n');anchor=r.b.t;h.unshift(r);data.current=draft()}else{r.active=true;anchor=r.a.t}
+ if(finish){r.active=false;r.deliveries=count(r);r.route=places(r).join('\n');anchor=r.b.t;h.unshift(r);data.current=draft()}else{r.initialStops=places(r);r.active=true;anchor=r.a.t}
  if(await save()){render(finish?0:'home');navigator.storage?.persist?.().catch(()=>{})}
  else{data=old;render('form')}
  }
