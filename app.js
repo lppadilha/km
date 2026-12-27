@@ -105,39 +105,45 @@ function totals(history,other,unit,t){
 }
 let chartKey=null
 const chartLabels={box:'Entregas',route:'Rotas',road:'Meus km',van:'Km de outros'}
-function series(key,unit,at,rows,gaps){
- const start=new Date(startOf(at,unit))
- const length=unit==='day'?24:unit==='week'?7:new Date(start.getFullYear(),start.getMonth()+1,0).getDate()
- const values=Array(length).fill(0)
- function add(time,value){
-  const d=new Date(time)
-  const index=unit==='day'?d.getHours():unit==='week'?(d.getDay()+6)%7:d.getDate()-1
-  values[index]+=value
+function series(key,unit,at){
+ const dates=[]
+ const d=new Date(startOf(at,unit))
+ const length=unit==='day'?7:6
+ for(let i=0;i<length&&d.getFullYear()>0;i++){
+  dates.unshift(+d)
+  if(unit==='month')d.setMonth(d.getMonth()-1)
+  else d.setDate(d.getDate()-(unit==='week'?7:1))
  }
- if(key==='van')gaps.forEach(x=>add(x.to.t,x.distance))
- else rows.forEach(r=>add(r.b.t,key==='box'?count(r):key==='road'?r.b.k-r.a.k:1))
- return values
+ const sums=new Map(dates.map(t=>[t,0]))
+ function add(time,value){
+  const t=startOf(time,unit)
+  if(sums.has(t))sums.set(t,sums.get(t)+value)
+ }
+ if(key==='van')intervals(data.history,data.current).forEach(x=>add(x.to.t,x.distance))
+ else data.history.forEach(r=>add(r.b.t,key==='box'?count(r):key==='road'?r.b.k-r.a.k:1))
+ return {dates,values:[...sums.values()]}
 }
-function chartView(key,unit,at,rows,gaps){
+function chartView(key,unit,at){
  if(!key)return ''
- const values=series(key,unit,at,rows,gaps)
- const peak=Math.max(...values)
- const top=Math.max(2,Math.ceil(peak/2)*2)
- const initial=values.indexOf(peak)
+ const {dates,values}=series(key,unit,at)
+ const top=Math.max(2,Math.ceil(Math.max(...values)/2)*2)
+ const initial=values.length-1
  const fmt=n=>n.toLocaleString('pt-BR')
- const title=chartLabels[key]+' por '+(unit==='day'?'hora':'dia')
+ const title=chartLabels[key]+' por '+{day:'dia',week:'semana',month:'mês'}[unit]
+ const end=new Date(dates[initial])
+ if(unit==='week')end.setDate(end.getDate()+6)
+ const rangeUnit=unit==='week'?'day':unit
  const bars=values.map((v,i)=>{
-  const d=new Date(startOf(at,unit));d.setDate(d.getDate()+i)
-  const label=unit==='day'?String(i).padStart(2,'0')+'h':unit==='week'?['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'][i]:String(i+1)
-  const tick=unit==='week'||(unit==='day'?i%4===0:i===0||(i+1)%5===0&&i<values.length-3)||i===values.length-1
-  const when=unit==='day'?label+' – '+String(i).padStart(2,'0')+'h59':d.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'})
+  const d=new Date(dates[i])
+  const label=unit==='month'?d.toLocaleDateString('pt-BR',{month:'short'}).replace('.',''):d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})
+  const when=periodLabel(dates[i],unit)
   const value=key==='box'?deliveries(v):key==='route'?fmt(v)+(v===1?' rota':' rotas'):km(v)
   const text=when+' · '+value
-  return `<button type="button" class="bucket" aria-label="${text}" aria-pressed="${i===initial}" data-value="${v}" onclick="inspectBar(this)" onfocus="inspectBar(this)" onpointerenter="if(event.pointerType==='mouse')inspectBar(this)"><span style="height:${v/top*100}%"></span><small>${tick?label:''}</small></button>`
+  return `<button type="button" class="bucket" aria-label="${text}" aria-pressed="${i===initial}" data-value="${v}" onclick="inspectBar(this)" onfocus="inspectBar(this)" onpointerenter="if(event.pointerType==='mouse')inspectBar(this)"><span style="height:${v/top*100}%"></span><small>${label}</small></button>`
  }).join('')
  return `<section class="history-chart" data-series="${key}">
  <div class="line"><h2>${title}</h2><button class="plain" aria-label="Fechar gráfico" onclick="toggleChart(null)">✕</button></div>
- <small>${periodLabel(startOf(at,unit),unit)}</small>
+ <small>${periodLabel(dates[0],rangeUnit)} a ${periodLabel(+end,rangeUnit)}</small>
  <output aria-live="polite"></output>
  <div class="plot"><div class="scale"><span>${fmt(top)}</span><span>${fmt(top/2)}</span><span>0</span></div><div class="bars">${bars}</div></div>
  </section>`
@@ -158,8 +164,7 @@ function toggleChart(key){
   document.querySelector('[data-metric="'+previous+'"]')?.focus({preventScroll:true})
   return
  }
- const {rows,gaps}=totals(data.history,intervals(data.history,data.current),period,anchor)
- area.innerHTML=chartView(key,period,anchor,rows,gaps)
+ area.innerHTML=chartView(key,period,anchor)
  inspectBar(area.querySelector('[aria-pressed=true]'))
  area.scrollIntoView({block:'nearest'})
 }
@@ -192,7 +197,7 @@ function report(full){
  const content=`<i>${icon(key)}</i><span>${label}</span><strong>${value.toLocaleString('pt-BR')}</strong>`
  return full?`<button class="metric" data-metric="${key}" aria-expanded="${chartKey===key}" aria-controls="historyChart" onclick="toggleChart('${key}')">${content}<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 13V9M8 13V3M13 13V6"/></svg></button>`:`<section class="metric">${content}</section>`
  }).join('')}</div>
- ${full?`<div id="historyChart">${chartView(chartKey,unit,at,rows,gaps)}</div>`:''}
+ ${full?`<div id="historyChart">${chartView(chartKey,unit,at)}</div>`:''}
  ${unit==='month'?`<button class="primary excel" onclick="exportMonth(this,${current})">${icon('download')}Exportar mês em Excel</button>`:''}
  ${full?'<small>As rotas e entregas contam na data do retorno. Os km de outros contam na próxima saída.</small>':''}
  </div>${routes(rows,full)}`

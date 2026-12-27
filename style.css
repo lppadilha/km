@@ -278,6 +278,8 @@ button.metric[aria-expanded=true]>svg{color:var(--series);opacity:1}
 .bucket[data-value="0"] span{background:var(--line)}
 .bucket[aria-pressed=true]{background:color-mix(in srgb,var(--series) 9%,transparent)}
 .bucket[aria-pressed=true] span{background:var(--series);opacity:1}
+.bucket:last-child small{font-weight:700;color:var(--accent)}
+@media(max-width:365px){.bars .bucket small{font-size:9px}}
 .bucket small{position:absolute;top:calc(100% + 7px);font-size:11px;color:var(--muted);pointer-events:none}
 @media(max-width:570px){.history-chart{padding:12px 14px 18px}.plot{height:130px}button.metric>svg{top:8px;right:8px;width:12px}.bucket small{font-size:10px}}
 @media(max-width:380px){button.metric>svg{top:auto;bottom:8px}}
@@ -287,7 +289,8 @@ input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text;-webk
 #settings.pending:after{content:"";position:absolute;right:-2px;top:-3px;width:10px;height:10px;background:#ef4444;border:2px solid var(--card);border-radius:50%}
 #preferences{width:min(400px,92vw);padding:20px;color:var(--text)}
 #preferences .line{padding-bottom:12px}
-#preferences .plain{width:36px;color:var(--muted)}
+#preferences #closePrefs{width:36px;color:var(--muted)}
+#preferences small{font-size:13px;line-height:1.45;letter-spacing:normal}
 .setting{justify-content:space-between;cursor:pointer;padding:18px 0;border-top:1px solid var(--line);font-size:16px;font-weight:550;gap:20px}
 .setting small{display:block;font-weight:400;letter-spacing:0;margin-top:4px}
 .setting input[role=switch]{appearance:none;flex:0 0 46px;width:46px;height:26px;background:#98a2b3;border:0;border-radius:20px;padding:3px;margin:0;cursor:pointer}
@@ -344,11 +347,13 @@ dialog[open]{overflow-y:auto;overscroll-behavior:contain}
 #jumpYear input{margin:0;min-width:0}
 #jumpYear button{width:60px}
 @media(max-width:400px){#calendar{padding:14px}#pickPeriod{font-size:12px;padding:6px 8px;gap:5px}.cal-grid{gap:6px}}
-#drivePanel{border-top:1px solid var(--line);padding:16px 0;overflow-wrap:anywhere}
+#drivePanel{border-top:1px solid var(--line);padding:16px 0 10px}
+#drivePanel strong{font-size:16px;font-weight:550}
+#driveLogout{color:var(--muted)}
 #drivePanel small{display:block;margin-top:4px}
 #drivePanel button{width:100%;margin-top:9px;min-height:42px}
 #drivePanel button:not(.plain){background:var(--tint);color:var(--accent);border:none}
 #drivePanel [hidden]{display:none}
-#driveFolder{margin:10px 0 0;font-weight:550}
+#driveFolder{margin:10px 0 0;font-weight:550;overflow-wrap:anywhere}
 #driveStatus{color:var(--accent)}
 html.picking{overflow:hidden;overscroll-behavior:none}
