@@ -168,14 +168,15 @@ function periodWarning(){
  const message={day:'A data selecionada não é hoje.',week:'A semana selecionada não é a atual.',month:'O mês selecionado não é o atual.'}[period]
  return `<button id="periodWarning" class="plain" aria-label="${message}" aria-expanded="false" aria-controls="periodTip" onclick="this.setAttribute('aria-expanded',this.getAttribute('aria-expanded')!=='true')">
  <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10.3 4a2 2 0 0 1 3.4 0l8 14a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3zM12 9v5m0 3h.01"/></svg></button>
- <span id="periodTip" role="tooltip">${message}</span>`
+ <span id="periodTip">${message}
+ <button type="button" class="primary" onclick="applyCurrentPeriod()">${{day:'Voltar para hoje',week:'Voltar à semana atual',month:'Voltar ao mês atual'}[period]}</button></span>`
 }
 function hidePeriodTip(){
  $('#periodWarning[aria-expanded=true]')?.setAttribute('aria-expanded','false')
 }
 document.addEventListener('scroll',hidePeriodTip,true)
 document.addEventListener('touchmove',hidePeriodTip,{passive:true})
-document.addEventListener('pointerdown',e=>{if(!e.target.closest('#periodWarning'))hidePeriodTip()})
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#periodNotice'))hidePeriodTip()})
 document.addEventListener('keydown',e=>{if(e.key==='Escape')hidePeriodTip()})
 function report(full){
  const unit=full?period:'day',at=full?anchor:Date.now()

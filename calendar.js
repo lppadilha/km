@@ -12,10 +12,16 @@ function openCalendar(){
  drawCalendar()
  calendar.showModal()
 }
-function choosePeriod(t,fromGrid=false){
+function applyCurrentPeriod(){
+ anchor=Date.now()
+ limit=15
+ render('history')
+ if(calendar.open)calendar.close()
+ else $('#pickPeriod')?.focus({preventScroll:true})
+}
+function choosePeriod(t){
  anchor=t
  limit=15
- if(!fromGrid)cursor=new Date(startOf(t,'month'))
  calView=period==='month'?'months':'days'
  render('history')
  drawCalendar()
@@ -88,16 +94,16 @@ calendar.onclick=e=>{
  const previous=lastPick
  lastPick=key===undefined?null:{key,time:e.timeStamp}
  if(lastPick&&previous?.key===key&&e.timeStamp-previous.time<=400)return calendar.close()
- if(date!==undefined)return choosePeriod(period==='week'?Math.max(+cursor,+date):+date,true)
+ if(date!==undefined)return choosePeriod(period==='week'?Math.max(+cursor,+date):+date)
  if(action==='close'||action==='apply')return calendar.close()
- if(action==='now')return choosePeriod(Date.now())
+ if(action==='now')return applyCurrentPeriod()
  if(choice!==undefined){
   if(calView==='years'){
    cursor.setFullYear(+choice)
    calView='months'
   }else{
    cursor.setMonth(+choice)
-   if(period==='month')return choosePeriod(+cursor,true)
+   if(period==='month')return choosePeriod(+cursor)
    calView='days'
   }
  }else if(action==='zoom'||action==='zoomBack'){
