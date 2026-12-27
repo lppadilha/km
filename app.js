@@ -163,6 +163,20 @@ function toggleChart(key){
  inspectBar(area.querySelector('[aria-pressed=true]'))
  area.scrollIntoView({block:'nearest'})
 }
+function periodWarning(){
+ if(startOf(anchor,period)===startOf(Date.now(),period))return ''
+ const message={day:'A data selecionada não é hoje.',week:'A semana selecionada não é a atual.',month:'O mês selecionado não é o atual.'}[period]
+ return `<button id="periodWarning" class="plain" aria-label="${message}" aria-expanded="false" aria-controls="periodTip" onclick="this.setAttribute('aria-expanded',this.getAttribute('aria-expanded')!=='true')">
+ <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10.3 4a2 2 0 0 1 3.4 0l8 14a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3zM12 9v5m0 3h.01"/></svg></button>
+ <span id="periodTip" role="tooltip">${message}</span>`
+}
+function hidePeriodTip(){
+ $('#periodWarning[aria-expanded=true]')?.setAttribute('aria-expanded','false')
+}
+document.addEventListener('scroll',hidePeriodTip,true)
+document.addEventListener('touchmove',hidePeriodTip,{passive:true})
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#periodWarning'))hidePeriodTip()})
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hidePeriodTip()})
 function report(full){
  const unit=full?period:'day',at=full?anchor:Date.now()
  const h=data.history,other=full?intervals(h,data.current):[]
@@ -172,7 +186,7 @@ function report(full){
  if(full)metrics.push(['van','Km de outros',others])
  return `<div class="report">
  ${full?`<div class="periods">${[['day','Diário'],['week','Semanal'],['month','Mensal']].map(([key,name])=>`<button aria-pressed="${unit===key}" onclick="period='${key}';limit=15;render('history')">${name}</button>`).join('')}</div>`:''}
- ${full?`<div class="line"><h2>Resumo</h2><button id="pickPeriod" aria-haspopup="dialog" onclick="openCalendar()">${icon('calendar')}<span>${periodLabel(current,unit)}</span>${icon('right')}</button></div>`:'<h2>Resumo de hoje</h2>'}
+ ${full?`<div class="line"><h2>Resumo</h2><div class="period-picker"><span id="periodNotice">${periodWarning()}</span><button id="pickPeriod" aria-haspopup="dialog" onclick="openCalendar()">${icon('calendar')}<span>${periodLabel(current,unit)}</span>${icon('right')}</button></div></div>`:'<h2>Resumo de hoje</h2>'}
  <div class="metrics">${metrics.map(([key,label,value])=>{
  const content=`<i>${icon(key)}</i><span>${label}</span><strong>${value.toLocaleString('pt-BR')}</strong>`
  return full?`<button class="metric" data-metric="${key}" aria-expanded="${chartKey===key}" aria-controls="historyChart" onclick="toggleChart('${key}')">${content}<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 13V9M8 13V3M13 13V6"/></svg></button>`:`<section class="metric">${content}</section>`
@@ -225,7 +239,7 @@ function formatStops(text){
  return text.normalize('NFC').replace(/[^\p{L}0-9 \n]/gu,'').split('\n').map(line=>line.toLocaleLowerCase('pt-BR')
   .replace(/\p{L}/u,letter=>letter.toLocaleUpperCase('pt-BR'))).join('\n')
 }
-function bindFilteredInput(field,format,commit){
+function bindFilteredInput(field,format,commit,allowComposition=true){
  function update(){
   const raw=field.value
   const formatted=format(raw)
@@ -238,7 +252,7 @@ function bindFilteredInput(field,format,commit){
   }
   commit(formatted)
  }
- field.oninput=e=>{if(!e.isComposing)update()}
+ field.oninput=e=>{if(!allowComposition||!e.isComposing)update()}
  field.oncompositionend=update
  field.onblur=update
 }
@@ -331,12 +345,24 @@ function render(page='home'){
  $('#distance').textContent=p.k&&prev&&+p.k>=+prev.k?(r.active?km(p.k-prev.k)+' nesta rota':''):''
  }
  distance()
- bindFilteredInput($('#k'),text=>text.replace(/\D/g,'').slice(0,7),value=>{
+ const odometer=$('#k')
+ odometer.onkeydown=e=>{
+  if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.key.length===1&&/\D/.test(e.key))e.preventDefault()
+ }
+ odometer.onbeforeinput=e=>{
+  if(!e.cancelable||!e.data||!e.inputType.startsWith('insert')||!(/\D/.test(e.data)))return
+  e.preventDefault()
+  const digits=e.data.replace(/\D/g,'')
+  if(!digits)return
+  odometer.setRangeText(digits,odometer.selectionStart,odometer.selectionEnd,'end')
+  odometer.dispatchEvent(new Event('input',{bubbles:true}))
+ }
+ bindFilteredInput(odometer,text=>text.replace(/\D/g,'').slice(0,7),value=>{
   if((p.k??'')===value)return
   p.k=value
   distance()
   save()
- })
+ },false)
  const minKm=Number((r.active?r.a:last?.b)?.k||0)
  bindGrip('kmGrip',step=>{
   const value=Math.max(minKm,Math.min(9999999,Number(p.k||minKm)+step))
@@ -405,6 +431,8 @@ function lock(flag){document.querySelectorAll('button,input,textarea').forEach(e
 app.onclick=e=>{if(e.target.matches('.preview')){$('dialog img').src=e.target.src;$('dialog').showModal()}}
 
 function refreshToday(){
+ const notice=$('#periodNotice')
+ if(notice)notice.innerHTML=periodWarning()
  const today=$('#today')
  if(today)today.innerHTML=report(false)
 }
