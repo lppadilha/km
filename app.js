@@ -115,6 +115,7 @@ function report(full){
  ${full?`<div class="periods">${[['day','Diário'],['week','Semanal'],['month','Mensal']].map(([key,name])=>`<button aria-pressed="${unit===key}" onclick="period='${key}';limit=15;render('history')">${name}</button>`).join('')}</div>`:''}
  <div class="line"><h2>${full?'Resumo':'Resumo mensal'}</h2><div class="select">${icon('calendar')}<select aria-label="Período" onchange="${full?"anchor=+this.value;limit=15;render('history')":"month=monthKey(+this.value);$('#monthly').innerHTML=report(false)"}">${options.map(t=>`<option value="${t}" ${t===current?'selected':''}>${periodLabel(t,unit)}</option>`).join('')}</select></div></div>
  <div class="metrics">${metrics.map(([key,label,value])=>`<section class="metric"><i>${icon(key)}</i><span>${label}</span><strong>${value.toLocaleString('pt-BR')}</strong></section>`).join('')}</div>
+ ${unit==='month'?`<button class="primary excel" onclick="exportMonth(this,${current})">${icon('download')}Exportar mês em Excel</button>`:''}
  ${full?`<details class="intervals"><summary>Km de outros · ${km(others)}</summary>
  <p>Diferença entre o último retorno e a próxima saída, contada na data dessa saída. O hodômetro não identifica o motorista.</p>
  ${gaps.map(x=>`<div class="interval"><div><small>Retorno · ${date(x.from)}</small><br><small>Saída · ${date(x.to)}</small><br>${km(x.from.k)} → ${km(x.to.k)}</div><b>${km(x.distance)}</b></div>`).join('')||'<small>Sem leituras para comparar neste período.</small>'}</details><small>Suas rotas, entregas e distâncias são contadas no retorno. Semanas de segunda a domingo.</small>`:''}
@@ -164,7 +165,7 @@ function photo(p){
 function stops(r){return `<section><div class="line"><label for="route">${icon('pin')}Destinos</label><b id="counter">${deliveries(count(r))}</b></div><textarea id="route">${esc(r.route)}</textarea><small>Uma entrega por linha. ${r.active?'Remova os locais que não visitou.':'A lista é salva automaticamente.'}</small></section>`}
 const back='<button class="plain" onclick="render()">'+icon('back')+' Painel</button>'
 function routes(h,full){
- return `<section class="recent"><div class="line"><h2>${full?'Rotas do período':'Últimas rotas'}</h2>${data.history.length?full?`<button id="export" onclick="exportZip()">${icon('download')} Exportar tudo</button>`:`<button class="plain" onclick="render('history')">Ver todas ${icon('right')}</button>`:''}</div>
+ return `<section class="recent"><div class="line"><h2>${full?'Rotas do período':'Últimas rotas'}</h2>${data.history.length?full?`<button id="export" onclick="exportZip()">${icon('download')} ZIP completo</button>`:`<button class="plain" onclick="render('history')">Ver todas ${icon('right')}</button>`:''}</div>
  ${h.length?h.slice(0,full?limit:4).map((item,i)=>`<button class="row" onclick="render(${data.history.indexOf(item)})"><i>${icon('route')}</i><span><b>${esc(places(item).join(' · '))}</b><small>${date(item.a)} · ${deliveries(count(item))}</small></span><strong>${summary(item).split(' · ')[0]}<small>${summary(item).split(' · ')[1]}</small></strong>${icon('right')}</button>`).join(''):`<div class="empty"><i>${icon('route')}</i><b>Nenhuma rota concluída${full?' no período':''}</b><small>Ao registrar o retorno, sua rota aparecerá aqui.</small></div>`}
  ${full&&h.length>limit?`<button onclick="limit+=15;render('history')">Mostrar mais</button>`:''}</section>`
 }
@@ -296,5 +297,5 @@ async function exportZip(){
  a.href=URL.createObjectURL(new Blob([...parts,...central,end],{type:'application/zip'}));a.download='Fiorino-'+rows.length+'-rotas.zip';a.click()
  setTimeout(()=>URL.revokeObjectURL(a.href),60000)
  }catch{alert('Não foi possível exportar. Confira o espaço e o limite de 4 GB.')}
- finally{btn.disabled=false;btn.innerHTML=icon('download')+' Exportar tudo'}
+ finally{btn.disabled=false;btn.innerHTML=icon('download')+' ZIP completo'}
 }
