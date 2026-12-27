@@ -398,7 +398,7 @@ const back='<button class="plain" onclick="render()">'+icon('back')+' Painel</bu
 function destinationList(item,compact=false){
  const original=item.initialStops
  const final=places(item)
- if(!original)return esc(final.join(compact?' · ':'\n'))
+ if(!original)return esc(final.join(compact?', ':'\n'))
  const key=name=>name.normalize().toLocaleLowerCase('pt-BR').replace(/\s+/g,' ')
  const remaining=new Map()
  for(const name of original)remaining.set(key(name),(remaining.get(key(name))||0)+1)
@@ -414,7 +414,7 @@ function destinationList(item,compact=false){
  }
  const rows=final.map(name=>take(name)?esc(name):change(name,true))
  for(const name of original)if(take(name))rows.push(change(name,false))
- return rows.join(compact?' · ':'\n')
+ return rows.join(compact?', ':'\n')
 }
 function routeRow(item){
  return `<button class="row" onclick="render(${data.history.indexOf(item)})"><i>${icon('route')}</i><span><b>${destinationList(item,true)}</b><small>${date(item.a)} · ${deliveries(count(item))}</small></span><strong>${km(item.b.k-item.a.k)}<small>${esc(routeDuration(item))}</small></strong>${icon('right')}</button>`
@@ -540,7 +540,11 @@ function render(page='home'){
  lock(true)
  const old=structuredClone(data),finish=r.active
  if(!p.file)p.t=stamp
- if(finish){r.active=false;r.deliveries=count(r);r.route=places(r).join('\n');anchor=r.b.t;h.unshift(r);data.current=draft()}else{r.initialStops=places(r);r.active=true;anchor=r.a.t}
+ if(finish){
+  const delivered=new Set(places(r).map(clientNameKey))
+  data.excludedClients=data.excludedClients?.filter(key=>!delivered.has(key))
+  r.active=false;r.deliveries=count(r);r.route=places(r).join('\n');anchor=r.b.t;h.unshift(r);data.current=draft()
+ }else{r.initialStops=places(r);r.active=true;anchor=r.a.t}
  if(await save()){window.syncDrive?.();render(finish?0:'home');navigator.storage?.persist?.().catch(()=>{})}
  else{data=old;render('form')}
  }

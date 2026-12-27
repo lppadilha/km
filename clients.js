@@ -12,6 +12,7 @@ function clientDirectory(includeCurrent=false){
  }
  for(const item of data.history)for(const name of places(item))add(name,false)
  if(includeCurrent)for(const name of places(data.current))add(name,true)
+ for(const key of data.excludedClients||[])clients.delete(key)
  return clients
 }
 function clientsPage(){
@@ -39,8 +40,9 @@ function bindClients(){
    const initials=c.name.split(' ').slice(0,2).map(word=>word[0]).join('').toLocaleUpperCase('pt-BR')
    row.innerHTML='<i>'+esc(initials)+'</i><span>'+esc(c.name)+'<small>'+deliveries(c.n)+(c.current?(data.current.active?' · Em rota':' · Na saída'):'')+'</small></span>'+icon('pencil')
    row.onclick=()=>editClient(c,directory,name=>{
-    if(!clientSearchKey(name).includes(clientSearchKey(field.value)))field.value=''
+    if(name&&!clientSearchKey(name).includes(clientSearchKey(field.value)))field.value=''
     refresh()
+    if(!name)return
     const target=[...list.children].find(el=>el.dataset.key===clientNameKey(name))
     target?.focus({preventScroll:true})
     target?.scrollIntoView({block:'nearest'})
@@ -54,12 +56,13 @@ function bindClients(){
 }
 function editClient(client,directory,refresh){
  const dialog=$('#editClient')
- dialog.innerHTML=`<form><div class="line"><h2 id="clientTitle">Editar cliente</h2><button class="plain" type="button" aria-label="Fechar">✕</button></div>
+ dialog.innerHTML=`<form><div class="line"><h2 id="clientTitle">Editar cliente</h2><button class="plain" type="button" autofocus aria-label="Fechar">✕</button></div>
  <label for="clientName">Nome do cliente</label>
  <input id="clientName" autocomplete="off" autocorrect="off" spellcheck="false" required>
  <small>A alteração vale para todas as ocorrências deste nome, inclusive no histórico e nas sugestões.</small>
  <p id="clientConflict" role="status"></p>
- <div class="actions"><button type="button">Cancelar</button><button class="primary">Salvar nome</button></div></form>`
+ <div class="actions"><button type="button">Cancelar</button><button class="primary">Salvar nome</button></div>
+ <button type="button" id="deleteClient" class="plain">Excluir cliente</button></form>`
  const input=$('#clientName'),submit=dialog.querySelector('.primary'),warning=$('#clientConflict')
  const clean=s=>formatStops(s).trim().replace(/ +/g,' ')
  input.value=client.name
@@ -72,6 +75,23 @@ function editClient(client,directory,refresh){
  }
  bindFilteredInput(input,formatStops,validate)
  dialog.querySelectorAll('[type=button]').forEach(b=>b.onclick=()=>dialog.close())
+ async function commit(updated,name){
+  dialog.inert=true
+  dialog.oncancel=event=>event.preventDefault()
+  const ok=await save(updated)
+  dialog.inert=false
+  dialog.oncancel=null
+  if(!ok)return
+  data=updated
+  dialog.close()
+  refresh(name)
+  if(name)window.syncDrive?.()
+  notice(name?'Nome atualizado.':'Cliente excluído da lista.')
+ }
+ $('#deleteClient').onclick=()=>{
+  if(!confirm('Excluir “'+client.name+'” da lista e das sugestões neste aparelho? As rotas e entregas serão mantidas.'))return
+  return commit({...data,excludedClients:[...(data.excludedClients||[]),client.key]})
+ }
  dialog.querySelector('form').onsubmit=async e=>{
   e.preventDefault()
   const name=clean(input.value)
@@ -87,20 +107,9 @@ function editClient(client,directory,refresh){
    return changed
   }
   const updated={...data,current:rename(data.current),history:data.history.map(rename)}
-  dialog.inert=true
-  dialog.oncancel=event=>event.preventDefault()
-  const ok=await save(updated)
-  dialog.inert=false
-  dialog.oncancel=null
-  if(!ok)return
-  data=updated
-  dialog.close()
-  refresh(name)
-  window.syncDrive?.()
-  notice('Nome atualizado.')
+  updated.excludedClients=data.excludedClients?.filter(key=>key!==clientNameKey(name))
+  await commit(updated,name)
  }
  validate()
  dialog.showModal()
- input.focus()
- input.select()
 }

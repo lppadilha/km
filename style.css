@@ -140,7 +140,8 @@ select option{background:var(--card)}
 .empty svg{width:27px;height:27px}.empty b,.row b,.row strong{font-weight:550}
 .recent .line{padding-bottom:14px;border-bottom:1px solid var(--line)}
 .row{width:100%;min-width:0;justify-content:start;gap:14px;padding:16px 0;border:0;border-radius:0;box-shadow:none;text-align:left}
-.row+.row{border-top:1px solid var(--line)}.row span{min-width:0;flex:1}.row b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row+.row{border-top:1px solid var(--line)}.row span{min-width:0;flex:1}.row b{display:block;white-space:normal;overflow-wrap:anywhere}
+.row strong{flex:none}
 .row strong{text-align:right}.row small{display:block;font-weight:400;margin-top:3px}.row svg{color:var(--muted)}
 .grid{grid-template-columns:1fr 1fr}.formgrid{grid-template-columns:1.4fr 1fr}
 
@@ -396,4 +397,6 @@ html.picking{overflow:hidden;overscroll-behavior:none}
 #clientConflict:empty{display:none}
 #editClient .actions button{padding-inline:10px}
 #editClient .primary{flex:1}
+#editClient #deleteClient{width:100%;margin-top:14px;min-height:44px;color:#b42318;border-top:1px solid var(--line);border-radius:0;padding-top:12px}
+.dark #editClient #deleteClient{color:#fda29b}
 @media(max-width:420px){.menu-item{min-width:0;padding-inline:2px}}
