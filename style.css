@@ -307,7 +307,10 @@ input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text;-webk
 html:has(#calendar[open]){overflow:hidden;overscroll-behavior:none}
 #calendar{overflow-y:auto;overscroll-behavior:contain}
 #calendar button{padding:0;min-height:40px;box-shadow:none;touch-action:manipulation}
-#calendar .line{padding-bottom:12px;border-bottom:1px solid var(--line)}
+#calendar .line{padding-bottom:12px;border-bottom:1px solid var(--line);gap:8px}
+#calendar [data-action=now]{margin-left:auto;white-space:nowrap;background:var(--tint);color:var(--accent);padding:0 10px;font-size:13px;border-radius:10px}
+#calendar [data-action=apply]{padding:0 22px}
+#calendar .line button{flex-shrink:0}
 #calendar [data-action=close]{width:38px;color:var(--muted);background:var(--soft);border-radius:50%}
 .cal-nav,.cal-footer,#jumpYear{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .cal-nav{margin:14px 0}

@@ -59,14 +59,16 @@ function drawCalendar(){
   }
   grid+='</div>'
  }
- calendar.innerHTML=`<div class="line"><h2 id="calTitle">${title}</h2><button class="plain" data-action="close" aria-label="Fechar calendário">✕</button></div>
+ calendar.innerHTML=`<div class="line"><h2 id="calTitle">${title}</h2>
+ <button class="plain" data-action="now">${{day:'Hoje',week:'Esta semana',month:'Este mês'}[period]}</button>
+ <button class="plain" data-action="close" aria-label="Fechar calendário">✕</button></div>
  <div class="cal-nav"><button data-action="prev" aria-label="${unit} anterior" ${first?'disabled':''}>${icon('right')}</button>
  <button class="cal-heading" data-action="zoom" aria-label="${heading}, ${days?'escolher mês':years?'voltar aos meses':'escolher ano'}">${heading}${icon('right')}</button>
  <button data-action="next" aria-label="Próximo ${unit}" ${last?'disabled':''}>${icon('right')}</button></div>
  ${years?`<form id="jumpYear"><input type="text" inputmode="numeric" maxlength="4" pattern="[0-9]{1,4}" placeholder="Digite o ano" aria-label="Ano" required><button class="primary">Ir</button></form>`:''}
  ${grid}
  <div class="cal-footer">${days?'<small>Com rotas</small>':'<button class="plain" data-action="zoomBack">'+(years?'Voltar aos meses':period==='month'?'Escolher ano':'Voltar ao calendário')+'</button>'}
- <button class="plain" data-action="now">${{day:'Hoje',week:'Esta semana',month:'Este mês'}[period]}</button></div>`
+ <button class="primary" data-action="apply">Aplicar</button></div>`
  calendar.querySelector('.today')?.setAttribute('aria-current','date')
  if(years)$('#jumpYear').onsubmit=e=>{
   e.preventDefault()
@@ -87,7 +89,7 @@ calendar.onclick=e=>{
  lastPick=key===undefined?null:{key,time:e.timeStamp}
  if(lastPick&&previous?.key===key&&e.timeStamp-previous.time<=400)return calendar.close()
  if(date!==undefined)return choosePeriod(period==='week'?Math.max(+cursor,+date):+date,true)
- if(action==='close')return calendar.close()
+ if(action==='close'||action==='apply')return calendar.close()
  if(action==='now')return choosePeriod(Date.now())
  if(choice!==undefined){
   if(calView==='years'){
