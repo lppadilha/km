@@ -93,4 +93,8 @@ function watchUpdates(reg){
  window.addEventListener('online',checkOnline)
  document.addEventListener('visibilitychange',checkOnline)
  setInterval(checkOnline,15*60*1000)
+ if(pageReloaded&&!appliedUpdate&&sw.controller){
+  if(document.readyState==='complete')refreshApp(true)
+  else window.addEventListener('load',()=>refreshApp(true),{once:true})
+ }
 }

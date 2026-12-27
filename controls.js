@@ -50,18 +50,24 @@ function installed(worker){
   check()
  })
 }
-async function refreshApp(){
+const appliedUpdate=sessionStorage.getItem('updated')==='1'
+const pageReloaded=performance.getEntriesByType('navigation')[0]?.type==='reload'
+window.addEventListener('pagehide',()=>{
+ if(document.querySelector('#record'))sessionStorage.setItem('resumeForm','1')
+ else if(!sessionStorage.getItem('updated'))sessionStorage.removeItem('resumeForm')
+})
+async function refreshApp(automatic=false){
  const button=document.getElementById('refresh')
  if(button.classList.contains('busy'))return
  button.classList.add('busy')
  button.disabled=true
- notice('Buscando atualizações…')
+ if(!automatic)notice('Buscando atualizações…')
  try{
   const sw=navigator.serviceWorker
   const registration=await sw.getRegistration()
   if(!registration)throw Error('PWA ainda não instalada')
   const previous=sw.controller
-  if(!registration.waiting&&!button.classList.contains('pending'))await registration.update()
+  if(!registration.waiting&&!registration.installing&&!button.classList.contains('pending'))await registration.update()
   const worker=registration.waiting||registration.installing
   if(worker){
    await installed(worker)
@@ -71,13 +77,13 @@ async function refreshApp(){
     sw.addEventListener('controllerchange',()=>{clearTimeout(timer);ok()},{once:true})
    })
   }
-  if(button.classList.contains('pending')||worker||previous!==sw.controller||location.hostname==='127.0.0.1'||location.hostname==='localhost'){
+  if(button.classList.contains('pending')||worker||previous!==sw.controller||(!automatic&&['127.0.0.1','localhost'].includes(location.hostname))){
    sessionStorage.setItem('updated','1')
    if(document.querySelector('#record'))sessionStorage.setItem('resumeForm','1')
    location.reload()
-  }else notice('Você já está na versão mais recente.')
+  }else if(!automatic)notice('Você já está na versão mais recente.')
  }catch{
-  notice('Não foi possível atualizar. Confira a conexão e tente novamente.')
+  if(!automatic)notice('Não foi possível atualizar. Confira a conexão e tente novamente.')
  }finally{
   button.disabled=false
   button.classList.remove('busy')
