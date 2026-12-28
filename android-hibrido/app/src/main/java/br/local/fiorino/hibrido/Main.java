@@ -50,7 +50,7 @@ public final class Main extends Activity {
         }
         home = Uri.parse(getString(R.string.site_origin)).buildUpon()
                 .appendPath("").appendQueryParameter("android", "1")
-                .appendQueryParameter("version", BuildConfig.VERSION_NAME).build();
+                .appendQueryParameter("version", BuildConfig.VERSION_NAME).fragment("fence=" + Fence.token(this)).build();
 
         // Prefer the default browser so the existing Drive session and offline data remain available.
         LinkedHashSet<String> candidates = new LinkedHashSet<>();

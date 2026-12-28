@@ -73,6 +73,7 @@ async function changeRoute(index,action){
  lock(true)
  if(!await save(next)){lock(false);return}
  data=next
+ if(cancel||undo||restore&&changed.active)window.routeFence?.(data)
  if(restore&&!item.active)anchor=item.b.t
  render(undo||cancel||restore&&item.active?'home':'history')
  window.syncDrive?.()

@@ -1,0 +1,137 @@
+;(()=>{
+ const el=id=>document.getElementById(id)
+ const dialog=el('storeDialog'), address=el('shopAddress'), radius=el('shopRadius')
+ const toggle=el('shopEnabled'), hint=el('shopHint'), test=el('shopTest')
+ const token=new URLSearchParams(location.hash.slice(1)).get('fence')
+ if(token && /^[a-f0-9-]{36}$/.test(token)){
+  sessionStorage.setItem('storeKey',token)
+  history.replaceState(history.state,'',location.pathname+location.search)
+ }
+ const key=sessionStorage.apkLaunch==='1' && sessionStorage.storeKey
+ const read=()=>JSON.parse(localStorage.getItem('fiorinoStore')||'null')
+ function summary(){
+  const shop=read()
+  el('storeSummary').textContent=shop ? [shop.address||'Ponto marcado',shop.radius+' m',shop.enabled?'Aviso solicitado':'Aviso desligado'].join(' · ') : 'Marque no mapa e configure o aviso de retorno'
+ }
+ summary()
+ function native(action,point){
+  if(!key)return notice('Abra o aplicativo Android atualizado para usar a cerca.')
+  const params=new URLSearchParams({action,key})
+  if(action==='start')for(const field of ['lat','lng','radius'])params.set(field,point[field])
+  const link=document.createElement('a')
+  link.href='intent://cerca?'+params+'#Intent;scheme=fiorinokm;package=br.local.fiorino.hibrido;end'
+  let left=false
+  function hide(){if(document.hidden)left=true}
+  document.addEventListener('visibilitychange',hide)
+  link.click()
+  setTimeout(()=>{
+   document.removeEventListener('visibilitychange',hide)
+   if(!left){
+    const msg='Se o Android não abriu, toque em Configurações → Localização da loja para tentar novamente.'
+    if(dialog.open)hint.textContent=msg
+    else notice(msg)
+   }
+  },2500)
+ }
+ window.routeFence=diary=>{
+  if(diary.testMode)return
+  const shop=read()
+  if(shop?.enabled)native(diary.current.active?'start':'stop',shop)
+ }
+ let map,circle,selected,request=0
+ function update(){
+  circle.setLatLng(map.getCenter()).setRadius(+radius.value)
+  const p=map.getCenter()
+  hint.textContent=selected ? 'Arraste o mapa ou toque no ponto da loja. '+p.lat.toFixed(5)+', '+p.lng.toFixed(5) : 'Aproxime o mapa e toque na loja ou use sua localização.'
+ }
+ function setPoint(point,zoom){
+  selected=true
+  map.setView(point,zoom,{animate:false})
+  update()
+ }
+ el('storeOpen').onclick=()=>{
+  const shop=read()
+  address.value=shop?.address||''
+  radius.value=shop?.radius||150
+  toggle.checked=!!shop?.enabled
+  toggle.disabled=!key || data.testMode
+  test.hidden=!key || data.testMode
+  el('shopInfo').textContent=data.testMode?'Saia do modo teste para configurar a cerca.':key?'Após sair da cerca, receba um aviso ao voltar. Permita notificações e localização precisa o tempo todo. O Android usa a localização em segundo plano durante a rota, por até 24 h. O diário não grava o caminho.':'Abra pelo APK 1.2.0 ou superior para ativar a cerca em segundo plano.'
+  dialog.showModal()
+  dialog.scrollTop=0
+  if(!map){
+   map=L.map('shopMap',{attributionControl:false,zoomAnimation:false})
+   L.control.attribution({prefix:false}).addTo(map)
+   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+    maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
+   }).on('tileerror',()=>{hint.textContent='Mapa indisponível. Verifique a conexão antes de ajustar o ponto.'}).addTo(map)
+   circle=L.circle([0,0],{radius:150,color:'#3641f5',fillOpacity:.12,weight:2,interactive:false}).addTo(map)
+   map.on('click',e=>{request++;setPoint(e.latlng,Math.max(16,map.getZoom()))})
+   map.on('move',()=>circle.setLatLng(map.getCenter()))
+   map.on('dragstart',()=>request++)
+   map.on('moveend',()=>{if(map.getZoom()>=15)selected=true;update()})
+  }
+  map.invalidateSize()
+  selected=!!shop
+  map.setView(shop?[shop.lat,shop.lng]:[-14.2,-51.9],shop?16:4,{animate:false})
+  update()
+  if(data.current.active&&!data.testMode&&shop?.enabled&&key)test.textContent='Reativar cerca desta rota'
+  else test.textContent='Testar notificação'
+ }
+ radius.onchange=update
+ let lastSearch=0
+ const searches=new Map()
+ el('shopSearch').onclick=async()=>{
+  const q=address.value.trim()
+  if(!q){hint.textContent='Digite rua, número e cidade.';address.focus();return}
+  if(Date.now()-lastSearch<1200)return
+  lastSearch=Date.now()
+  const id=++request
+  hint.textContent='Buscando endereço…'
+  try{
+   if(!searches.has(q)){
+    const url=new URL('https://nominatim.openstreetmap.org/search')
+    url.search=new URLSearchParams({q,format:'jsonv2',limit:1})
+    const res=await fetch(url,{signal:AbortSignal.timeout(10000)})
+    if(!res.ok)throw Error()
+    searches.set(q,(await res.json())[0])
+   }
+   if(id!==request)return
+   const hit=searches.get(q)
+   if(!hit){hint.textContent='Endereço não encontrado. Tente outra descrição ou toque no mapa.';return}
+   setPoint([+hit.lat,+hit.lon],17)
+   hint.textContent='Confira o pino antes de salvar. '+hit.display_name
+  }catch{if(id===request)hint.textContent='Busca indisponível. Tente sua posição ou escolha no mapa.'}
+ }
+ address.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();address.blur();el('shopSearch').click()}}
+ el('shopLocate').onclick=()=>{
+  if(!navigator.geolocation){hint.textContent='Localização indisponível. Toque no mapa.';return}
+  const id=++request
+  hint.textContent='Buscando sua posição…'
+  navigator.geolocation.getCurrentPosition(({coords})=>{
+   if(id===request)setPoint([coords.latitude,coords.longitude],17)
+  },()=>{if(id===request)hint.textContent='Não foi possível localizar. Toque no mapa para marcar a loja.'},{enableHighAccuracy:true,timeout:15000})
+ }
+ el('shopClose').onclick=()=>dialog.close()
+ dialog.onclose=()=>request++
+ test.onclick=()=>{
+  if(data.current.active&&!data.testMode&&read()?.enabled)window.routeFence(data)
+  else native('test')
+ }
+ el('shopSave').onclick=()=>{
+  if(data.testMode)return hint.textContent='Saia do modo teste para salvar.'
+  const old=read()
+  if(!selected || map.getZoom()<14){hint.textContent='Aproxime o mapa até ver a rua e posicione o pino.';return}
+  const {lat,lng}=map.getCenter()
+  const shop={address:address.value.trim(),lat,lng,radius:+radius.value,enabled:toggle.checked}
+  localStorage.setItem('fiorinoStore',JSON.stringify(shop))
+  summary()
+  dialog.close()
+  el('preferences').close()
+  if(key && (!data.testMode || !shop.enabled)){
+   if(shop.enabled)native(data.current.active?'start':'test',shop)
+   else if(old?.enabled)native('stop')
+  }
+  notice('Localização salva neste aparelho.')
+ }
+})()

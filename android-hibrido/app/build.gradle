@@ -15,8 +15,8 @@ android {
         applicationId 'br.local.fiorino.hibrido'
         minSdk 28
         targetSdk 35
-        versionCode 2
-        versionName '1.1.0'
+        versionCode 3
+        versionName '1.2.0'
     }
     signingConfigs {
         production {
@@ -50,5 +50,8 @@ android {
     }
 }
 dependencies {
+    implementation 'com.google.android.gms:play-services-location:21.3.0'
     implementation 'androidx.browser:browser:1.8.0'
 }
+
+
