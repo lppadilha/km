@@ -66,9 +66,9 @@
     maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
    }).on('tileerror',()=>{hint.textContent='Mapa indisponível. Verifique a conexão antes de ajustar o ponto.'}).addTo(map)
    circle=L.circle([0,0],{radius:150,color:'#3641f5',fillOpacity:.12,weight:2,interactive:false}).addTo(map)
-   map.on('click',e=>{request++;setPoint(e.latlng,Math.max(16,map.getZoom()))})
+   map.on('click',e=>{request++;resetLocation();setPoint(e.latlng,Math.max(16,map.getZoom()))})
    map.on('move',()=>circle.setLatLng(map.getCenter()))
-   map.on('dragstart',()=>request++)
+   map.on('dragstart',()=>{request++;resetLocation()})
    map.on('moveend',()=>{if(map.getZoom()>=15)selected=true;update()})
   }
   map.invalidateSize()
@@ -82,6 +82,7 @@
  let lastSearch=0
  const searches=new Map()
  el('shopSearch').onclick=async()=>{
+  resetLocation()
   const q=address.value.trim()
   if(!q){hint.textContent='Digite rua, número e cidade.';address.focus();return}
   if(Date.now()-lastSearch<1200)return
@@ -104,16 +105,50 @@
   }catch{if(id===request)hint.textContent='Busca indisponível. Tente sua posição ou escolha no mapa.'}
  }
  address.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();address.blur();el('shopSearch').click()}}
- el('shopLocate').onclick=()=>{
-  if(!navigator.geolocation){hint.textContent='Localização indisponível. Toque no mapa.';return}
+ const locate=el('shopLocate')
+ const status=document.createElement('small')
+ status.setAttribute('role','status')
+ locate.parentNode.after(status)
+ function resetLocation(){
+  locate.textContent='Minha posição'
+  status.textContent=''
+ }
+ locate.onclick=()=>{
   const id=++request
-  hint.textContent='Buscando sua posição…'
-  navigator.geolocation.getCurrentPosition(({coords})=>{
-   if(id===request)setPoint([coords.latitude,coords.longitude],17)
-  },()=>{if(id===request)hint.textContent='Não foi possível localizar. Toque no mapa para marcar a loja.'},{enableHighAccuracy:true,timeout:15000})
+  if(!navigator.geolocation){status.textContent='Localização indisponível neste navegador.';return}
+  locate.textContent='Localizando…'
+  status.textContent='Aguardando a posição do celular. Se solicitado, permita a localização.'
+  let best=Infinity, pending=2
+  function failed(error){
+   if(id!==request)return
+   pending--
+   if(error.code===1){
+    request++
+    resetLocation()
+    status.textContent='Localização bloqueada. No Android, permita a localização para Chrome e Diário da Fiorino. No Chrome, confira Configurações → Configurações do site → Localização para este site.'
+   }else if(!pending){
+    locate.textContent='Minha posição'
+    if(best===Infinity)status.textContent=error.code===3?'Tempo esgotado. Ative a localização do celular e tente novamente perto de uma janela.':'Posição indisponível. Confira se a localização do celular está ligada e tente novamente.'
+   }
+  }
+  function found({coords}){
+   if(id!==request)return
+   pending--
+   locate.textContent='Minha posição'
+   if(coords.accuracy>=best)return
+   best=coords.accuracy
+   map.invalidateSize()
+   setPoint([coords.latitude,coords.longitude],best>500?14:17)
+   status.textContent='Posição encontrada · precisão de '+Math.ceil(best)+' m. '+(best>100?'Posição aproximada. Ajuste o pino antes de salvar.':'Confira o pino antes de salvar.')
+  }
+  for(const precise of [false,true]){
+   try{
+    navigator.geolocation.getCurrentPosition(found,failed,{enableHighAccuracy:precise,maximumAge:precise?0:30000,timeout:precise?25000:8000})
+   }catch(error){failed(error)}
+  }
  }
  el('shopClose').onclick=()=>dialog.close()
- dialog.onclose=()=>request++
+ dialog.onclose=()=>{request++;resetLocation()}
  test.onclick=()=>{
   if(data.current.active&&!data.testMode&&read()?.enabled)window.routeFence(data)
   else native('test')
@@ -135,3 +170,4 @@
   notice('Localização salva neste aparelho.')
  }
 })()
+
