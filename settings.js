@@ -66,9 +66,11 @@ document.getElementById('exitTest').onclick=()=>openDiary(false)
 document.addEventListener('contextmenu',e=>{
  if(!e.target.closest('input,textarea,[contenteditable],img'))e.preventDefault()
 })
+document.getElementById('reloadVersion').onclick=()=>location.reload()
 function watchUpdates(reg){
  const sw=navigator.serviceWorker,button=document.getElementById('settings')
  const mark=()=>{
+  document.getElementById('reloadVersion').hidden=false
   button.classList.add('pending')
   button.title='Configurações · Recarregue a página para atualizar'
   button.setAttribute('aria-label',button.title)

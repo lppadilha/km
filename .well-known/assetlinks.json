@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "sha256_cert_fingerprints": [
+        "66:DE:44:E8:71:F3:76:BA:DB:54:04:4C:99:4F:4C:08:3D:E3:8B:91:C9:53:72:7D:95:0E:6B:92:5B:2F:B9:D3"
+      ],
+      "package_name": "br.local.fiorino.hibrido",
+      "namespace": "android_app"
+    }
+  }
+]

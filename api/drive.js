@@ -44,6 +44,11 @@ module.exports=async(req,res)=>{
  if(req.method!=='POST'||req.headers.origin!==origin||req.headers['x-km']!=='drive')return fail(403)
  try{
   switch(req.query.action){
+   case 'session':{
+    if(!session)return fail(401)
+    try{if(!unseal(session))return fail(401)}catch{return fail(401)}
+    return res.json({connected:true})
+   }
    case 'login':{
     const state=crypto.randomBytes(32).toString('hex')
     res.setHeader('Set-Cookie',cookie('state',state,600))

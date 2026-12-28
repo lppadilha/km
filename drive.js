@@ -294,13 +294,23 @@ const driveBackup=(()=>{
   paint()
  })
  paint()
- if(result){
+ async function finishLogin(){
   history.replaceState(null,'',location.pathname)
-  if(result==='ok'&&localStorage.getItem('driveLoginPending')){store({connected:true});paint()}
-  else show('Login cancelado ou não autorizado.')
+  const pending=localStorage.getItem('driveLoginPending')
   localStorage.removeItem('driveLoginPending')
   prefs.showModal()
+  if(result!=='ok'||!pending)return show('Login cancelado ou não autorizado.')
+  working=true
+  show('Confirmando a conexão com o Drive…','sending')
+  try{
+   await auth('session')
+   store({connected:true})
+   paint()
+   el('drivePick').scrollIntoView({block:'nearest'})
+  }catch(e){failure(e)}
+  finally{working=false}
  }
+ if(result)finishLogin()
  addEventListener('online',sync)
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()})
  setInterval(()=>{if(!document.hidden)sync()},120000)

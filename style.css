@@ -426,3 +426,8 @@ html.picking{overflow:hidden;overscroll-behavior:none}
 #reminderOptions input[type=time]{margin:0;padding:6px 8px;width:112px;min-width:0;min-height:42px}
 #reminderOptions input[type=checkbox]{appearance:auto;accent-color:var(--brand);width:17px;height:17px;margin:0;padding:0}
 #reminderOptions input:disabled{opacity:.45}
+#androidInstall{padding:16px 0 20px;border-top:1px solid var(--line)}
+#androidInstall small{display:block;margin-top:5px}
+#apkDownload,#reloadVersion:not([hidden]){display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;font-size:15px;font-weight:550;text-decoration:none;border-radius:10px;color:var(--accent);background:var(--tint);margin:12px 0}
+#reloadVersion[hidden]{display:none}
+#apkDownload:active{opacity:.75}
