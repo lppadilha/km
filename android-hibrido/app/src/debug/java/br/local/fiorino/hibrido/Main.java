@@ -1,15 +1,11 @@
 package br.local.fiorino.hibrido;
 
-import android.Manifest;
 import android.app.*;
 import android.content.*;
-import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.*;
-import android.provider.Settings;
 import android.util.Base64;
 import android.webkit.*;
-import android.widget.Toast;
 import java.io.*;
 import java.net.*;
 import java.util.concurrent.*;
@@ -27,7 +23,7 @@ public final class Main extends Activity {
     private ValueCallback<Uri[]> chooser;
     private File sheet;
     private int sheetPage,sheetId;
-    private static final int PICK=10,SAVE=11,NOTIFY=12,FINE=13,BACKGROUND=14;
+    private static final int PICK=10,SAVE=11;
 
     @Override protected void onCreate(Bundle state){
         super.onCreate(state);
@@ -120,10 +116,6 @@ public final class Main extends Activity {
             int id=m.getInt("id");
             String op=m.getString("op");
             switch(op){
-                case "locationSettings":
-                    reply(target,id,true);
-                    permissions();
-                    break;
                 case "resolvePin":
                     io.execute(()->reply(target,id,expand(m.optString("link"))));
                     break;
@@ -162,39 +154,6 @@ public final class Main extends Activity {
             finally{if(conn!=null)conn.disconnect();}
         }
         return null;
-    }
-    private boolean granted(String permission){
-        return checkSelfPermission(permission)==PackageManager.PERMISSION_GRANTED;
-    }
-    private void permissions(){
-        if(Build.VERSION.SDK_INT>=33&&!granted(Manifest.permission.POST_NOTIFICATIONS)){
-            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},NOTIFY);
-        }else if(!granted(Manifest.permission.ACCESS_FINE_LOCATION)){
-            requestPermissions(new String[]{Manifest.permission.ACCESS_COARSE_LOCATION,Manifest.permission.ACCESS_FINE_LOCATION},FINE);
-        }else if(Build.VERSION.SDK_INT>=29&&!granted(Manifest.permission.ACCESS_BACKGROUND_LOCATION)){
-            new AlertDialog.Builder(this).setTitle("Avisar na volta à loja")
-                .setMessage("Para detectar a volta com a tela apagada, escolha Permissões → Localização → Permitir o tempo todo. Mantenha a localização precisa. A cerca só é usada durante uma rota aberta.")
-                .setNegativeButton("Agora não",null).setPositiveButton("Continuar",(d,w)->{
-                    if(Build.VERSION.SDK_INT==29)requestPermissions(new String[]{Manifest.permission.ACCESS_BACKGROUND_LOCATION},BACKGROUND);
-                    else settings();
-                }).show();
-        }else if(!RouteAlarm.allowed(this))settings();
-        else{
-            Toast.makeText(this,"Permissões concedidas",Toast.LENGTH_SHORT).show();
-            syncFence();
-        }
-    }
-    private void settings(){
-        startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())));
-    }
-    @Override public void onRequestPermissionsResult(int code,String[] names,int[] grants){
-        super.onRequestPermissionsResult(code,names,grants);
-        if(code!=NOTIFY&&code!=FINE&&code!=BACKGROUND)return;
-        if(grants.length==0)return;
-        if((code==FINE&&!granted(Manifest.permission.ACCESS_FINE_LOCATION))||grants[0]!=PackageManager.PERMISSION_GRANTED){
-            new AlertDialog.Builder(this).setMessage("Para receber o aviso, permita notificações e localização precisa o tempo todo nas configurações do aplicativo.")
-                .setNegativeButton("Agora não",null).setPositiveButton("Abrir configurações",(d,w)->settings()).show();
-        }else permissions();
     }
     @Override protected void onActivityResult(int code,int result,Intent intent){
         super.onActivityResult(code,result,intent);

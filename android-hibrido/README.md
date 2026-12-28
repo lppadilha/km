@@ -4,8 +4,8 @@ Abra a pasta **android-hibrido** em File → Open no Android Studio. A raiz dess
 
 ## Estrutura
 
-- app/src/main/java/br/local/fiorino/hibrido/Main.java inicializa a sessão AndroidX Browser e abre o domínio verificado. Em navegadores sem suporte, o aplicativo usa uma aba de navegador.
-- app/src/main/AndroidManifest.xml define a atividade de entrada e as permissões. A versão 1.4.0 usa internet, câmera, notificações, vibração e reagendamento após reinício.
+- app/src/release/java/br/local/fiorino/hibrido/Main.java inicializa a sessão AndroidX Browser e abre o domínio verificado. Em navegadores sem suporte, o aplicativo usa uma aba de navegador.
+- app/src/main/AndroidManifest.xml inclui as permissões de localização da cerca virtual e de notificações.
 - app/src/main/res guarda o nome do aplicativo, domínio e ícones.
 - app/build.gradle define pacote, versões, variantes e assinatura.
 - gradlew e gradlew.bat executam o Gradle do projeto com verificação de integridade da distribuição.
@@ -13,24 +13,24 @@ Abra a pasta **android-hibrido** em File → Open no Android Studio. A raiz dess
 
 ## Executar e assinar
 
-Para testes, selecione a variante debug e clique em Run. O pacote de teste termina em .debug e o ícone aparece como Fiorino · Teste. O domínio publicado valida o certificado de produção, portanto uma barra do navegador pode aparecer no debug. **O perfil do navegador pode compartilhar dados entre os dois aplicativos.** Use o modo teste para registros fictícios.
+A variante debug usa uma WebView local, com pacote terminado em .debug e dados separados. Os registros de teste não migram automaticamente para o aplicativo principal.
 
-Para atualizar a instalação existente, use a variante release com o mesmo certificado. O identificador é br.local.fiorino.hibrido. O versionCode atual é 2. Aumente esse número e versionName nas próximas atualizações nativas.
+A versão principal 1.5.2 usa br.local.fiorino.hibrido e versionCode 10. Para atualizar o aplicativo instalado, use o certificado original.
 
 O projeto local procura a chave em ../build/key.p12 e a senha em ../build/pass.txt, fora da pasta do Android Studio. Em outra máquina, configure FIORINO_KEYSTORE e FIORINO_PASSWORD_FILE com os caminhos absolutos dos arquivos originais. Mantenha cópias seguras separadas. Não crie uma chave substituta e nunca publique esses arquivos ou as senhas.
 
-No Windows, dentro de android-hibrido, execute:
+No Windows, abra o PowerShell na raiz do clone atualizado. Com os arquivos de assinatura originais disponíveis, execute
 
 ```powershell
-.\gradlew.bat :app:assembleDebug
-.\gradlew.bat :app:assembleRelease :app:lintRelease
+.\android-hibrido\build.ps1
+
 ```
 
 A saída assinada é app/build/outputs/apk/release/app-release.apk. O script build.ps1 compila release e valida o pacote, as permissões e a assinatura contra .well-known/assetlinks.json antes de copiar para Fiorino.apk. Ele aceita a estrutura local com pwa/ ou um clone com o site na raiz. Exige JAVA_HOME e ANDROID_HOME ou a pasta sdk da máquina original. Não faz publicação automática.
 
 ## Atualização e verificação
 
-Publique o APK assinado e atualize o número exibido no index.html e a versão de cache em sw.js. A pasta android-hibrido fica fora do deploy por meio de .vercelignore. O site de produção é https://km-one-teal.vercel.app. Para instalar uma atualização manual, abra o site no navegador e use Configurações → Baixar APK. Instale sobre a versão anterior. Não limpe os dados do navegador.
+O script atualiza index.html e sw.js quando a versão muda. Publique esses arquivos junto com Fiorino.apk após a verificação. A pasta android-hibrido fica fora do deploy por meio de .vercelignore. O site de produção é https://km-one-teal.vercel.app. Para instalar uma atualização manual, abra o site no navegador e use Configurações → Baixar APK. Instale sobre a versão anterior. Não limpe os dados do navegador.
 
 Abra com internet, confira histórico e Drive no mesmo perfil de navegador e, depois de pronto, teste a abertura offline. Uma troca de navegador ou perfil pode exigir reconectar o Drive e restaurar os registros.
 

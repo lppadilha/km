@@ -15,8 +15,8 @@ android {
         applicationId 'br.local.fiorino.hibrido'
         minSdk 28
         targetSdk 35
-        versionCode 8
-        versionName '1.5.0'
+        versionCode 10
+        versionName '1.5.2'
     }
     signingConfigs {
         production {
@@ -35,7 +35,7 @@ android {
             versionNameSuffix '-debug'
         }
         release {
-            signingConfig signingConfigs.production
+            if (canSign) signingConfig signingConfigs.production
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')

@@ -505,3 +505,9 @@ dialog:not([id]) img{max-inline-size:100%;max-block-size:min(78dvh,calc(100dvh -
 .diary-loading::before{content:"";display:block;width:42%;height:100%;border-radius:inherit;background:var(--brand);animation:diary-load 1.15s ease-in-out infinite alternate}
 @keyframes diary-load{from{transform:translateX(-30%)}to{transform:translateX(168%)}}
 @media(prefers-reduced-motion:reduce){.diary-loading::before{animation:none;margin:auto}}
+
+/* The production browser may draw edge to edge. The native test container already consumes its insets. */
+@media(max-width:1060px){
+ body{padding-top:env(safe-area-inset-top);padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
+ .sidebar{padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
+}

@@ -27,6 +27,8 @@
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <meta-data android:name="asset_statements" android:resource="@string/asset_statements" />
         <service android:name="androidx.browser.customtabs.PostMessageService" android:exported="true" />
+        <activity android:name=".LocationPermissions" android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity android:name=".Capture" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden" />
         <receiver android:name=".StoreFence" android:exported="false" />
         <receiver android:name=".RouteAlarm" android:exported="false">

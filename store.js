@@ -153,7 +153,7 @@ const storeFence=(()=>{
  sync()
  return {sync,lock(value){locked=value;refreshSave()},route(value,call,supported){
   start=value
-  if(supported){send=call;permissions.hidden=false}
+  if(supported){send=call;permissions.hidden=false;el('storePermissionHelp').hidden=false}
   sync()
  }}
 })()

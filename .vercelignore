@@ -1,1 +1,9 @@
 android-hibrido/
+build/
+sdk/
+assinatura/
+**/*.p12
+**/*.keystore
+**/*.jks
+**/pass.txt
+**/keystore.properties

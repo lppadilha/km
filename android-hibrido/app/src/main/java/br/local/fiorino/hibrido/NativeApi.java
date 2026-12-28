@@ -30,6 +30,13 @@ final class NativeApi {
             JSONObject msg=new JSONObject(raw);
             int id=msg.getInt("id");
             String op=msg.getString("op");
+            if(op.equals("locationSettings")){
+                try{
+                    main.startActivity(new Intent(main,LocationPermissions.class));
+                    answer(page,id,true,null);
+                }catch(RuntimeException e){answer(page,id,null,"open");}
+                return;
+            }
             if(op.equals("tick")){
                 long now=SystemClock.elapsedRealtime();
                 if(now-lastPulse>=45 && android.provider.Settings.System.getInt(main.getContentResolver(),
@@ -63,11 +70,6 @@ final class NativeApi {
     }
     private Object execute(String op,JSONObject m)throws Exception{
         if(op.equals("fence"))return StoreFence.update(main,m);
-        if(op.equals("locationSettings")){
-            main.startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                android.net.Uri.parse("package:"+main.getPackageName())));
-            return true;
-        }
         if(op.equals("alarm")){
             RouteAlarm.set(main,m);
             return RouteAlarm.allowed(main);
