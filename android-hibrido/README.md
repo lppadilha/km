@@ -1,19 +1,37 @@
-# Diário da Fiorino no Android
+# Diário da Fiorino para Android
 
-Este pacote é uma Trusted Web Activity. Ele usa o navegador compatível do aparelho para abrir https://km-one-teal.vercel.app/ na mesma origem do diário web. O site é responsável pela interface, armazenamento, fotos, Excel e integração com o Drive. O pacote não contém dados de clientes, chaves privadas, credenciais do Google ou rastreamento de localização.
+Abra a pasta **android-hibrido** em File → Open no Android Studio. A raiz desse projeto é a pasta que contém settings.gradle. O módulo Android é app. Use o JDK 17 ou outro JDK compatível com Gradle 8.11.1 e instale o Android SDK 35 e Build Tools 35.0.0. O Android Studio cria local.properties com o caminho local do SDK. Esse arquivo não vai ao GitHub.
 
-## Instalar e conferir
+## Estrutura
 
-1. Abra o site no Android 9 ou posterior, atualize a página e entre em Configurações → Aplicativo Android → Baixar APK.
-2. Abra o arquivo e confirme a instalação do Diário da Fiorino. Se o Android solicitar, permita a instalação por essa origem somente se reconhecer o arquivo e o site. Depois, a permissão pode ser retirada.
-3. Abra pela primeira vez com internet e um navegador atualizado compatível com Trusted Web Activities, como o Chrome. Aguarde o indicador Pronto offline antes de testar sem conexão. Um navegador sem suporte ou com a verificação do domínio pendente pode mostrar uma barra de navegação.
-4. Confira as rotas e a nuvem. Os dados locais dependem do perfil do navegador. Se o perfil for diferente, conecte o Drive, escolha a mesma pasta privada e restaure os registros no aparelho sem rascunho aberto. Não limpe os dados do site nem desinstale o PWA marcando a exclusão dos dados.
-5. Para conferir o funcionamento, abra novamente em modo avião, veja o histórico e teste uma rota no modo teste. Volte ao modo normal antes de conferir o backup real. As rotas de teste não vão para o Drive.
+- app/src/main/java/br/local/fiorino/hibrido/Main.java inicializa a sessão AndroidX Browser e abre o domínio verificado. Em navegadores sem suporte, o aplicativo usa uma aba de navegador.
+- app/src/main/AndroidManifest.xml define a atividade de entrada e as permissões. A versão 1.1.0 só solicita internet.
+- app/src/main/res guarda o nome do aplicativo, domínio e ícones.
+- app/build.gradle define pacote, versões, variantes e assinatura.
+- gradlew e gradlew.bat executam o Gradle do projeto com verificação de integridade da distribuição.
+- A interface, o modo offline, o login no Drive e os dados do diário continuam no navegador por meio da Trusted Web Activity. As mudanças no site continuam pela Vercel. Uma função Android nova exige outra compilação. O código Java não acessa diretamente o IndexedDB do navegador.
 
-## Manutenção
+## Executar e assinar
 
-O identificador br.local.fiorino.hibrido é independente do aplicativo Android original br.local.fiorino. Não há importação do banco daquele APK. Atualizações do site são publicadas pela Vercel e podem ser aplicadas nas configurações quando houver uma versão pendente. Alterações nativas exigem gerar outro pacote, aumentar versionCode e versionName, atualizar o texto do site e assinar com a mesma chave. Nunca envie a chave de assinatura ou sua senha ao repositório. Conserve uma cópia segura separada.
+Para testes, selecione a variante debug e clique em Run. O pacote de teste termina em .debug e o ícone aparece como Fiorino · Teste. O domínio publicado valida o certificado de produção, portanto uma barra do navegador pode aparecer no debug. **O perfil do navegador pode compartilhar dados entre os dois aplicativos.** Use o modo teste para registros fictícios.
 
-No ambiente Windows do projeto, execute pwsh -File android-hibrido/build.ps1 na raiz com sdk, build/key.p12 e build/pass.txt disponíveis. A compilação usa JDK 17, Android SDK 35, Build Tools e os contratos de Custom Tabs do AndroidX Browser 1.8.0 sob licença Apache 2.0. O script gera pwa/Fiorino.apk e pwa/.well-known/assetlinks.json. Para uma cópia do repositório web, restaure os arquivos do site em pwa/ antes de executar. Publique o conteúdo de pwa/ na raiz do site. O domínio deve coincidir com o manifest Android, os recursos, Main.java e APP_ORIGIN. Não configure redirecionamento de /.well-known/assetlinks.json.
+Para atualizar a instalação existente, use a variante release com o mesmo certificado. O identificador é br.local.fiorino.hibrido. O versionCode atual é 2. Aumente esse número e versionName nas próximas atualizações nativas.
 
-Documentação oficial sobre [Trusted Web Activities](https://developer.chrome.com/docs/android/trusted-web-activity/overview) e [Digital Asset Links](https://developers.google.com/digital-asset-links/v1/getting-started).
+O projeto local procura a chave em ../build/key.p12 e a senha em ../build/pass.txt, fora da pasta do Android Studio. Em outra máquina, configure FIORINO_KEYSTORE e FIORINO_PASSWORD_FILE com os caminhos absolutos dos arquivos originais. Mantenha cópias seguras separadas. Não crie uma chave substituta e nunca publique esses arquivos ou as senhas.
+
+No Windows, dentro de android-hibrido, execute:
+
+```powershell
+.\gradlew.bat :app:assembleDebug
+.\gradlew.bat :app:assembleRelease :app:lintRelease
+```
+
+A saída assinada é app/build/outputs/apk/release/app-release.apk. O script build.ps1 compila release e valida o pacote, as permissões e a assinatura contra .well-known/assetlinks.json antes de copiar para Fiorino.apk. Ele aceita a estrutura local com pwa/ ou um clone com o site na raiz. Exige JAVA_HOME e ANDROID_HOME ou a pasta sdk da máquina original. Não faz publicação automática.
+
+## Atualização e verificação
+
+Publique o APK assinado e atualize o número exibido no index.html e a versão de cache em sw.js. A pasta android-hibrido fica fora do deploy por meio de .vercelignore. O site de produção é https://km-one-teal.vercel.app. Para instalar uma atualização manual, abra o site no navegador e use Configurações → Baixar APK. Instale sobre a versão anterior. Não limpe os dados do navegador.
+
+Abra com internet, confira histórico e Drive no mesmo perfil de navegador e, depois de pronto, teste a abertura offline. Uma troca de navegador ou perfil pode exigir reconectar o Drive e restaurar os registros.
+
+A versão anterior está na [branch de recuperação](https://github.com/lppadilha/km/tree/backup/antes-android-studio-715ed94). Para reverter o código Android sem desinstalar, gere outra release com versionCode maior e a mesma chave. A branch não contém a chave, credenciais nem dados pessoais do diário.

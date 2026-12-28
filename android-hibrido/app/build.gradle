@@ -1,0 +1,54 @@
+plugins {
+    id 'com.android.application'
+}
+
+// The release key stays outside the Android Studio project, even during clean.
+def keyFile = rootProject.file(providers.environmentVariable('FIORINO_KEYSTORE').getOrElse('../build/key.p12'))
+def passwordFile = rootProject.file(providers.environmentVariable('FIORINO_PASSWORD_FILE').getOrElse('../build/pass.txt'))
+def canSign = keyFile.isFile() && passwordFile.isFile()
+
+android {
+    namespace 'br.local.fiorino.hibrido'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'br.local.fiorino.hibrido'
+        minSdk 28
+        targetSdk 35
+        versionCode 2
+        versionName '1.1.0'
+    }
+    signingConfigs {
+        production {
+            if (canSign) {
+                storeFile keyFile
+                storeType 'PKCS12'
+                storePassword passwordFile.getText('UTF-8').trim()
+                keyAlias 'fiorino'
+                keyPassword storePassword
+            }
+        }
+    }
+    buildTypes {
+        debug {
+            applicationIdSuffix '.debug'
+            versionNameSuffix '-debug'
+        }
+        release {
+            signingConfig signingConfigs.production
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    buildFeatures {
+        buildConfig true
+    }
+}
+dependencies {
+    implementation 'androidx.browser:browser:1.8.0'
+}

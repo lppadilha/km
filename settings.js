@@ -70,10 +70,15 @@ document.addEventListener('contextmenu',e=>{
 const launchParams=new URLSearchParams(location.search)
 if(launchParams.get('android')==='1'||document.referrer.startsWith('android-app://br.local.fiorino.hibrido/')){
  sessionStorage.setItem('apkLaunch','1')
+ const version=launchParams.get('version')
+ if(launchParams.get('android')==='1')sessionStorage.setItem('installedVersion',/^\d+\.\d+\.\d+(-debug)?$/.test(version)?version:'1.0.0')
 }else if(!launchParams.has('drive')&&!pageReloaded){
  sessionStorage.removeItem('apkLaunch')
+ sessionStorage.removeItem('installedVersion')
 }
 if(sessionStorage.getItem('apkLaunch')==='1'){
+ const installed=sessionStorage.getItem('installedVersion')
+ if(installed)document.getElementById('apkVersion').textContent='Versão instalada · '+installed
  const link=document.getElementById('apkDownload')
  link.removeAttribute('href')
  link.removeAttribute('download')
