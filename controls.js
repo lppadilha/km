@@ -86,3 +86,14 @@ if(sessionStorage.getItem('updated')){
  sessionStorage.removeItem('updated')
  notice('Aplicativo atualizado.')
 }
+
+// Background checks resume immediately via the existing visibility handlers.
+function whileVisible(task,delay){
+ let timer
+ function schedule(){
+  clearInterval(timer)
+  if(!document.hidden)timer=setInterval(task,delay)
+ }
+ document.addEventListener('visibilitychange',schedule)
+ schedule()
+}

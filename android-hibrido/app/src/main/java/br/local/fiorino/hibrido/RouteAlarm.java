@@ -54,7 +54,9 @@ public final class RouteAlarm extends BroadcastReceiver {
         alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,next,op);
     }
     @android.annotation.SuppressLint("MissingPermission")
-    static void post(Context c,boolean test){
+    static void post(Context c,boolean test){post(c,test,false);}
+    @android.annotation.SuppressLint("MissingPermission")
+    static void post(Context c,boolean test,boolean store){
         if(!allowed(c))return;
         Intent intent=new Intent(c,Main.class).setAction(test?"test":"return")
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -64,7 +66,14 @@ public final class RouteAlarm extends BroadcastReceiver {
                 .setContentText(test?"Os avisos do Diário da Fiorino estão ativos.":"Já voltou à loja? Registre a chegada.")
                 .setAutoCancel(true).setContentIntent(open).setVisibility(Notification.VISIBILITY_PRIVATE);
         if(!test)n.addAction(new Notification.Action.Builder(null,"Registrar chegada",open).build());
-        manager(c).notify(test?73:72,n.build());
+        manager(c).notify(store?81:test?73:72,n.build());
     }
-    @Override public void onReceive(Context context,Intent intent){schedule(context);}
+    @Override public void onReceive(Context context,Intent intent){
+        schedule(context);
+        if(Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())||Intent.ACTION_MY_PACKAGE_REPLACED.equals(intent.getAction()))
+        {
+            PendingResult result=goAsync();
+            new Thread(()->{try{StoreFence.restore(context);}finally{result.finish();}}).start();
+        }
+    }
 }

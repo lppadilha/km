@@ -22,14 +22,15 @@ function clientsPage(){
 }
 function bindClients(){
  const field=$('#findClient'),list=$('#clientRows')
- let directory
+ let directory,sorted
  function refresh(){
   directory=clientDirectory(true)
+  sorted=[...directory.values()].sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'))
   filter()
  }
  function filter(){
   const query=clientSearchKey(field.value)
-  const rows=[...directory.values()].filter(c=>c.search.includes(query)).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'))
+  const rows=query?sorted.filter(c=>c.search.includes(query)):sorted
   $('#clientTotal').textContent=rows.length+(rows.length===1?' cliente':' clientes')
   list.replaceChildren()
   if(!rows.length)list.innerHTML='<div class="empty"><i>'+icon('clients')+'</i><b>'+(query?'Nenhum cliente encontrado':'Sua lista está vazia')+'</b><small>'+(query?'Tente outro nome.':'Os destinos das suas rotas aparecerão aqui.')+'</small></div>'
@@ -56,6 +57,7 @@ function bindClients(){
 }
 function editClient(client,directory,refresh){
  const dialog=$('#editClient')
+ dialog.onclose=()=>{if(!dialog.open)dialog.replaceChildren()}
  dialog.innerHTML=`<form><div class="line"><h2 id="clientTitle">Editar cliente</h2><button class="plain" type="button" autofocus aria-label="Fechar">✕</button></div>
  <label for="clientName">Nome do cliente</label>
  <input id="clientName" autocomplete="off" autocorrect="off" spellcheck="false" required>

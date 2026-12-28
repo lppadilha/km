@@ -35,7 +35,8 @@ function openDiary(test,initial=false){
  read.onerror=()=>{
   lock(false)
   document.getElementById('testMode').checked=!!data?.testMode
-  notice('Não foi possível abrir o histórico.')
+  if(initial)document.getElementById('app').textContent='Não foi possível abrir o histórico. Reabra o aplicativo.'
+  else notice('Não foi possível abrir o histórico.')
  }
  read.onsuccess=()=>{
   const value=read.result||(test?demoDiary():{current:draft(),history:[]})
@@ -121,7 +122,7 @@ function watchUpdates(reg){
  }
  window.addEventListener('online',checkOnline)
  document.addEventListener('visibilitychange',checkOnline)
- setInterval(checkOnline,15*60*1000)
+ whileVisible(checkOnline,15*60*1000)
  if(pageReloaded&&!appliedUpdate&&sw.controller){
   if(document.readyState==='complete')refreshApp()
   else window.addEventListener('load',()=>refreshApp(),{once:true})

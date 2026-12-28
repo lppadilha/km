@@ -3,12 +3,18 @@ const monthsPT=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','A
 let cursor,calView,markedDays
 let lastPick
 calendar.oncancel=e=>e.preventDefault()
-calendar.onclose=()=>$('#pickPeriod')?.focus({preventScroll:true})
+calendar.onclose=()=>{
+ if(calendar.open)return
+ markedDays=null
+ calendar.replaceChildren()
+ $('#pickPeriod')?.focus({preventScroll:true})
+}
 function openCalendar(){
  lastPick=null
  cursor=new Date(startOf(anchor,'month'))
  calView=period==='month'?'months':'days'
- markedDays=new Set(data.history.map(r=>startOf(r.b.t,'day')))
+ markedDays=new Set()
+ for(const r of data.history)markedDays.add(startOf(r.b.t,'day'))
  drawCalendar()
  calendar.showModal()
 }

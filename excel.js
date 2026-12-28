@@ -16,6 +16,10 @@ async function exportMonth(button,at){
   const book=monthlyWorkbook(reportData,prefix+periodLabel(at,'month'))
   const buffer=await book.xlsx.writeBuffer()
   const d=new Date(at),link=document.createElement('a')
+  if(location.hostname==='appassets.androidplatform.net'){
+   await androidDiary.exportSheet(buffer,prefix+'Entregas-'+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'.xlsx')
+   return
+  }
   link.href=URL.createObjectURL(new Blob([buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))
   link.download=prefix+'Entregas-'+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'.xlsx'
   document.body.append(link)

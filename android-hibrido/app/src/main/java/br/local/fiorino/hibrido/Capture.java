@@ -20,8 +20,9 @@ public final class Capture extends ComponentActivity {
         result=getIntent().getParcelableExtra("receiver");
         camera="camera".equals(getIntent().getAction());
         if(result==null){finish();return;}
+        if(!camera&&Build.VERSION.SDK_INT<33){ready();return;}
         String permission=camera?Manifest.permission.CAMERA:Manifest.permission.POST_NOTIFICATIONS;
-        if((camera || Build.VERSION.SDK_INT>=33) && checkSelfPermission(permission)!=PackageManager.PERMISSION_GRANTED){
+        if(checkSelfPermission(permission)!=PackageManager.PERMISSION_GRANTED){
             requestPermissions(new String[]{permission},44);
         }else ready();
     }
@@ -48,11 +49,6 @@ public final class Capture extends ComponentActivity {
         LinearLayout layout=new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setBackgroundColor(0xff101828);
-        layout.setOnApplyWindowInsetsListener((view,insets)->{
-            view.setPadding(insets.getSystemWindowInsetLeft(),insets.getSystemWindowInsetTop(),
-                    insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());
-            return insets;
-        });
         TextView title=new TextView(this);
         title.setText(R.string.capture_hint);
         title.setTextColor(0xffffffff);
@@ -72,7 +68,7 @@ public final class Capture extends ComponentActivity {
         bar.addView(cancel);
         bar.addView(shoot,new LinearLayout.LayoutParams(0,-2,1f));
         layout.addView(bar);
-        setContentView(layout);
+        SafeArea.install(this,layout);
         var future=ProcessCameraProvider.getInstance(this);
         future.addListener(()->{
             if(isFinishing()||isDestroyed())return;

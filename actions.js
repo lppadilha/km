@@ -96,7 +96,7 @@ async function checkReminder(){
   else await notifyOpenRoute(reg)
  }catch{}finally{checkingReminder=false}
 }
-setInterval(checkReminder,30000)
+let reminderTimer
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkReminder()})
 let reminderTimes=[...defaultTimes]
 const firstReminder=document.getElementById('firstReminder')
@@ -104,6 +104,11 @@ const secondReminder=document.getElementById('secondReminder')
 const secondEnabled=document.getElementById('secondEnabled')
 function updateReminderOptions(){
  const enabled=reminderSwitch.checked
+ if(enabled&&reminderTimer==null)reminderTimer=setInterval(checkReminder,30000)
+ if(!enabled&&reminderTimer!=null){
+  clearInterval(reminderTimer)
+  reminderTimer=null
+ }
  $('#reminderOptions').hidden=!enabled
  secondReminder.disabled=!secondEnabled.checked
  $('#reminderStatus').textContent=window.Notification?.permission==='granted'&&navigator.serviceWorker

@@ -62,6 +62,12 @@ final class NativeApi {
         }catch(JSONException ignored){}
     }
     private Object execute(String op,JSONObject m)throws Exception{
+        if(op.equals("fence"))return StoreFence.update(main,m);
+        if(op.equals("locationSettings")){
+            main.startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                android.net.Uri.parse("package:"+main.getPackageName())));
+            return true;
+        }
         if(op.equals("alarm")){
             RouteAlarm.set(main,m);
             return RouteAlarm.allowed(main);

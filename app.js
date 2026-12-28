@@ -82,9 +82,12 @@ function startOf(t,unit){
  if(unit==='week')d.setDate(d.getDate()-(d.getDay()+6)%7)
  return +d
 }
+const monthFormat=new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric'})
+const shortMonth=new Intl.DateTimeFormat('pt-BR',{month:'short'})
+const shortDate=new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'2-digit'})
 function periodLabel(t,unit){
  const d=new Date(t)
- if(unit==='month')return d.toLocaleDateString('pt-BR',{month:'long',year:'numeric'})
+ if(unit==='month')return monthFormat.format(d)
  if(unit==='day')return d.toLocaleDateString('pt-BR')
  const end=new Date(t);end.setDate(end.getDate()+6)
  return d.toLocaleDateString('pt-BR')+' – '+end.toLocaleDateString('pt-BR')
@@ -138,7 +141,7 @@ function chartView(key,unit,at){
  const rangeUnit=unit==='week'?'day':unit
  const bars=values.map((v,i)=>{
   const d=new Date(dates[i])
-  const label=unit==='month'?d.toLocaleDateString('pt-BR',{month:'short'}).replace('.',''):d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})
+  const label=unit==='month'?shortMonth.format(d).replace('.',''):shortDate.format(d)
   const when=periodLabel(dates[i],unit)
   const value=key==='box'?deliveries(v):key==='route'?fmt(v)+(v===1?' rota':' rotas'):km(v)
   const text=when+' · '+value
@@ -153,6 +156,7 @@ function chartView(key,unit,at){
 }
 function inspectBar(el){
  const chart=el.closest('.history-chart')
+ if(el.getAttribute('aria-pressed')==='true'&&chart.querySelector('output').textContent===el.getAttribute('aria-label'))return
  chart.querySelector('.bucket[aria-pressed=true]')?.setAttribute('aria-pressed','false')
  el.setAttribute('aria-pressed','true')
  chart.querySelector('output').textContent=el.getAttribute('aria-label')
@@ -243,10 +247,20 @@ req.onsuccess=async()=>{
  loadReminders()
  openDiary(launchParams.get('arrival')!=='1'&&sessionStorage.getItem('testMode')==='1',true)
 }
-if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{watchUpdates(reg);return navigator.serviceWorker.ready}).then(()=>{
+if(location.hostname==='appassets.androidplatform.net'){
+ badge.textContent='✓ Pronto offline';badge.className='ready'
+}else if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{watchUpdates(reg);return navigator.serviceWorker.ready}).then(()=>{
  badge.textContent='✓ Pronto offline';badge.className='ready'
 }).catch(()=>badge.textContent='Offline indisponível')
 else badge.textContent='Sem modo offline'
+function releasePhotos(){
+ for(const url of urls)URL.revokeObjectURL(url)
+ urls=[]
+}
+function replacePhoto(p){
+ releasePhotos()
+ $('#picture').innerHTML=photo(p)
+}
 function photo(p){
  if(!p.file)return p.t?`<div><small>${date(p)} · Sem foto</small></div>`:''
  const url=URL.createObjectURL(p.file);urls.push(url)
@@ -289,7 +303,7 @@ function bindKm(odometer,commit){
 }
 
 function suggestStops(field){
- const clients=clientDirectory()
+ let rankedClients
  const list=document.createElement('div')
  list.className='suggestions'
  list.setAttribute('aria-label','Clientes frequentes')
@@ -304,9 +318,9 @@ function suggestStops(field){
   const lineEnd=end<0?field.value.length:end
   const query=clientSearchKey(field.value.slice(start,lineEnd))
   if(!query)return
-  const matches=[...clients.values()].filter(c=>c.search.startsWith(query)&&c.search!==query)
-   .sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name,'pt-BR')).slice(0,4)
-  for(const c of matches){
+  rankedClients??=[...clientDirectory().values()].sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name,'pt-BR'))
+  for(const c of rankedClients){
+   if(c.search===query||!c.search.startsWith(query))continue
    const option=document.createElement('button')
    option.type='button'
    option.textContent=c.name
@@ -322,6 +336,7 @@ function suggestStops(field){
     clear()
    }
    list.append(option)
+   if(list.childElementCount===4)break
   }
  }
  for(const event of ['input','click','focus'])field.addEventListener(event,update)
@@ -335,6 +350,7 @@ function suggestStops(field){
  })
 }
 function editRoute(index){
+ releasePhotos()
  const original=data.history[index]
  const item=structuredClone(original)
  const previous=data.history[index+1]
@@ -426,7 +442,8 @@ function routeRow(item){
  return `<button class="row" onclick="render(${data.history.indexOf(item)})"><i>${icon('route')}</i><span><b>${destinationList(item,true)}</b><small>${date(item.a)} · ${deliveries(count(item))}</small></span><strong>${km(item.b.k-item.a.k)}<small>${esc(routeDuration(item))}</small></strong>${icon('right')}</button>`
 }
 function showMoreRoutes(button){
- const rows=data.history.filter(r=>startOf(r.b.t,period)===startOf(anchor,period))
+ const current=startOf(anchor,period)
+ const rows=data.history.filter(r=>startOf(r.b.t,period)===current)
  const previous=button.previousElementSibling
  const next=rows.slice(limit,limit+15)
  button.insertAdjacentHTML('beforebegin',next.map(routeRow).join(''))
@@ -474,7 +491,7 @@ function detail(item){
  <section><div class="line"><div><h1>${km(item.b.k-item.a.k)}</h1><small>${esc(routeDuration(item))}</small></div><b id="counter">${deliveries(count(item))}</b></div><p>${fuel(item)}<br>${gap(item)}</p><h2>${icon('pin')}Destinos</h2><div class="note">${destinationList(item)}</div></section><div class="grid">${['a','b'].map(s=>`<section><h2>${icon(s==='a'?'go':'return')}${s==='a'?'Saída':'Retorno'}</h2>${info(item[s])}${photo(item[s])}</section>`).join('')}</div>${recordActions(item)}`
 }
 function render(page='home'){
- urls.forEach(u=>URL.revokeObjectURL(u));urls=[]
+ releasePhotos()
  const {current:r,history:h}=data,last=h[0],p=r.active?r.b:r.a
  lock(false)
  nav(page,r.active)
@@ -529,7 +546,7 @@ function render(page='home'){
  delete p.t
  if(!await save())Object.assign(p,old)
  $('#photoPanel').hidden=!requirePhoto.checked&&!p.file
- $('#picture').innerHTML=photo(p)
+ replacePhoto(p)
  $('#removePhoto').style.display=p.file?'flex':'none'
  lock(false)
  }
@@ -556,7 +573,7 @@ function render(page='home'){
  const image=await createImageBitmap(file);image.close()
  Object.assign(p,{t,file})
  if(!await save())Object.assign(p,{t:null,file:null},old)
- $('#picture').innerHTML=photo(p)
+ replacePhoto(p)
  $('#removePhoto').style.display=p.file?'flex':'none'
  }catch{alert('Não foi possível abrir a foto. Tente outra imagem.')}
  finally{lock(false)}
@@ -588,7 +605,13 @@ function render(page='home'){
  else{data=old;render('form')}
  }
 }
-function lock(flag){document.querySelectorAll('button,input,textarea').forEach(el=>el.disabled=flag)}
+function lock(flag){
+ document.querySelectorAll('button:not(#storeSave),input,textarea').forEach(el=>{
+  if(el.disabled!==flag)el.disabled=flag
+ })
+ storeFence.lock(flag)
+}
+$('dialog').onclose=()=>{if(!$('dialog').open)$('dialog img').removeAttribute('src')}
 app.onclick=e=>{if(e.target.matches('.preview')){$('dialog img').src=e.target.src;$('dialog').showModal()}}
 
 function refreshToday(){

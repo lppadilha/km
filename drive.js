@@ -6,6 +6,7 @@ const driveBackup=(()=>{
  const result=new URLSearchParams(location.search).get('drive')
  function indicator(state,label){
   const button=el('cloud')
+  if(button.dataset.state===state&&button.title===label)return
   button.dataset.state=state
   button.title=label
   button.setAttribute('aria-label',label)
@@ -313,7 +314,7 @@ const driveBackup=(()=>{
  if(result)finishLogin()
  addEventListener('online',sync)
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()})
- setInterval(()=>{if(!document.hidden)sync()},120000)
+ whileVisible(()=>{if(config.folder)sync()},120000)
  return {sync}
 })()
 window.syncDrive=driveBackup.sync

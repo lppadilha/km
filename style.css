@@ -199,7 +199,7 @@ dialog{background:var(--card);border:none;border-radius:16px;padding:16px}dialog
  nav{display:flex;max-width:600px;margin:auto}
  .menu-item{flex-direction:column;gap:2px;font-size:12px;margin:0;padding:6px;justify-content:center}
  .menu-item-active{background:transparent}
- #mobile{display:block}#logo,.sidebar small,#heading{display:none}
+ #mobile{display:block;flex:1 1 auto;min-width:0}#logo,.sidebar small,#heading{display:none}
  header{height:66px;padding:0 20px}main{padding:20px}
 }
 @media(max-width:750px){
@@ -365,7 +365,7 @@ html.picking{overflow:hidden;overscroll-behavior:none}
 #cloud[data-state=error]{color:#f04438}
 #cloud[data-state=pending]{color:#ed810b}
 #cloud[data-state=sending]{color:var(--accent);background:var(--tint)}
-@media(max-width:365px){header #status{display:none}#cloud{margin-left:auto}header #settings{margin-left:0}}
+@media(max-width:365px){header #status{display:none}#cloud{margin-left:auto}}
 #editRoute{display:grid;gap:14px}
 .suggestions:not(:empty){border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:4px 0 10px}
 .suggestions button{justify-content:space-between;width:100%;border:none;box-shadow:none;border-radius:0;text-align:left;overflow-wrap:anywhere;padding:9px 12px}
@@ -437,3 +437,71 @@ html.picking{overflow:hidden;overscroll-behavior:none}
 #nativePanel small{display:block;color:var(--muted);margin:6px 0 12px}
 #nativePanel .line{display:flex;flex-wrap:wrap;padding:0;gap:8px}
 #nativePanel button{flex:1 1 auto;padding:9px;font-size:14px}
+
+#storeOptions{padding:clamp(12px,4vw,16px);margin-bottom:16px;line-height:1.45}
+#storeOptions>small:last-child{margin-bottom:0}
+#storeOptions>label{line-height:1.4;text-wrap:balance}
+#storeOptions label{display:block;font-size:14px;font-weight:550}
+#storeCoords{display:block;width:100%;margin:7px 0 12px;min-width:0;font-size:16px;background:var(--card);color:var(--text);padding:12px;border:1px solid var(--line);border-radius:10px}
+#storeMap{height:clamp(205px,32vh,280px);border-radius:14px;overflow:hidden;isolation:isolate;background:#e6ecef;color:#172033}
+#storeMap .leaflet-control-attribution{font:11px/1.6 Arial,sans-serif}
+#storeMap .storePin{background:#e53b42;border:3px solid white;border-radius:50% 50% 50% 0;transform:rotate(-45deg);height:28px;width:28px;box-shadow:0 2px 6px #0005;display:grid;place-items:center}
+.storePin:after{content:"";width:8px;height:8px;background:white;border-radius:50%}
+.storeLegend{display:flex;align-items:center;gap:7px;margin-top:14px;font-size:13px}
+.storeLegend:before{content:"";width:11px;height:11px;border:2px solid #3973e8;border-radius:50%;background:#3973e826}
+.storeLegend output{margin-left:auto;white-space:nowrap;background:var(--tint);color:var(--accent);border-radius:8px;padding:4px 9px;font-weight:600;font-variant-numeric:tabular-nums}
+#storeRadius{display:block;width:100%;height:32px;appearance:auto;accent-color:var(--brand);padding:0;margin:3px 0 0;cursor:pointer;border:0;background:transparent}
+.radiusScale{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+#storeOptions>small{display:block;margin:10px 0;color:var(--muted)}
+#storeOptions>button{width:100%;margin:4px 0}
+#storeSave{background:var(--brand);color:white;border-radius:10px}
+#storeOptions [hidden]{display:none!important}
+#storeMap img{margin:0;max-height:none}
+
+/* Shared sizing for page content, embedded forms and dialogs. */
+:root{--screen-gap:clamp(12px,4vw,20px);--dialog-gap:clamp(12px,4vw,20px)}
+:where(main,form,.line,.actions,.grid,.formgrid,.stage,.metrics,dialog)>*{min-inline-size:0}
+:where(main,dialog) :where(input,textarea,select,button){max-inline-size:100%}
+:where(main,dialog) :where(h1,h2,p,label,small,output){overflow-wrap:anywhere}
+dialog[open]{max-inline-size:calc(100vw - 2 * var(--dialog-gap));max-block-size:calc(100dvh - 2 * var(--dialog-gap))}
+dialog:not([id]) img{max-inline-size:100%;max-block-size:min(78dvh,calc(100dvh - 128px));object-fit:contain}
+.actions,.uploads{flex-wrap:wrap}
+.metric{grid-template-columns:auto minmax(0,1fr)}
+.metric strong{overflow-wrap:anywhere}
+.panel{container-type:inline-size}
+@container (max-width:325px){
+ .instruments{grid-template-columns:minmax(0,1fr);gap:14px}
+ .instruments .fuel{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;border:0;border-top:1px solid var(--line);padding:12px 0 0}
+ .instruments .adjust{margin:0}
+ .instruments .km-control #k{padding-inline:12px}
+}
+@media(max-width:420px){
+ main{padding-inline:var(--screen-gap)}
+ #preferences,#editClient{padding:var(--dialog-gap)}
+ #reminderOptions label{flex-wrap:wrap}
+ #reminderOptions input[type=time]{flex:1 0 108px}
+ .edit-points{grid-template-columns:1fr}
+ .actions button{padding-inline:12px}
+}
+@media(min-width:1061px){.sidebar{overflow-y:auto;overscroll-behavior:contain}}
+@media(max-height:480px) and (max-width:1060px){
+ header{height:52px}
+ .menu-item{padding-block:2px}
+ .sidebar{padding-top:2px;padding-bottom:calc(2px + env(safe-area-inset-bottom))}
+}
+
+/* Reserve the full value column when the chart indicator would cover digits. */
+.metrics{container-type:inline-size}
+@container (max-width:440px){
+ button.metric>svg{display:none}
+ button.metric strong{font-size:clamp(17px,6.4cqi,22px)}
+}
+@container (min-width:441px){
+ button.metric>svg{top:10px;right:9px;bottom:auto;width:13px;height:13px}
+ button.metric span{padding-inline-end:12px}
+}
+
+.diary-loading{width:min(200px,54vw);height:4px;margin:clamp(24px,7vh,64px) auto;overflow:hidden;border-radius:9px;background:var(--line)}
+.diary-loading::before{content:"";display:block;width:42%;height:100%;border-radius:inherit;background:var(--brand);animation:diary-load 1.15s ease-in-out infinite alternate}
+@keyframes diary-load{from{transform:translateX(-30%)}to{transform:translateX(168%)}}
+@media(prefers-reduced-motion:reduce){.diary-loading::before{animation:none;margin:auto}}

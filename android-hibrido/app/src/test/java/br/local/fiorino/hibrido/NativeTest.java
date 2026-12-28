@@ -57,6 +57,30 @@ public class NativeTest {
         RouteAlarm.set(context,args.put("enabled",false));
         assertEquals(0,notifications.size());
     }
+    @Test public void onlyReturnFromOutsideTriggers(){
+        var p=context.getSharedPreferences("storeFence",0);
+        p.edit().clear().putString("id","route").putBoolean("registered",true).commit();
+        int enter=com.google.android.gms.location.Geofence.GEOFENCE_TRANSITION_ENTER;
+        int exit=com.google.android.gms.location.Geofence.GEOFENCE_TRANSITION_EXIT;
+        assertFalse(StoreFence.returned(p,"route",enter));
+        assertFalse(StoreFence.returned(p,"old",exit));
+        assertFalse(StoreFence.returned(p,"route",enter));
+        assertFalse(StoreFence.returned(p,"route",exit));
+        assertTrue(StoreFence.returned(p,"route",enter));
+        p.edit().putBoolean("done",true).apply();
+        assertFalse(StoreFence.returned(p,"route",enter));
+        p.edit().putBoolean("registered",false).putBoolean("done",false).apply();
+        assertFalse(StoreFence.returned(p,"route",enter));
+    }
+    @Test public void noFenceWithoutPermissionsAndClearOnFinish() throws Exception {
+        JSONObject args=new JSONObject().put("start",123).put("lat",-23.5).put("lng",-46.6);
+        for(int radius:new int[]{50,125,200})
+            assertEquals("permissions",StoreFence.update(context,args.put("radius",radius)));
+        assertThrows(IllegalArgumentException.class,()->StoreFence.update(context,args.put("radius",49)));
+        assertThrows(IllegalArgumentException.class,()->StoreFence.update(context,args.put("radius",201)));
+        assertEquals("idle",StoreFence.update(context,new JSONObject().put("start",0)));
+        assertEquals("",context.getSharedPreferences("storeFence",0).getString("id",""));
+    }
     @Test public void openAndClose() throws Exception {
         AlarmManager alarms=context.getSystemService(AlarmManager.class);
         JSONObject args=new JSONObject().put("start",System.currentTimeMillis()).put("times","12:20,17:50").put("enabled",true);

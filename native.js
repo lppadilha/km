@@ -86,18 +86,18 @@ const androidDiary=(()=>{
   return name
  }
  async function persist(diary,options){
-  const images={},files=[]
-  const copy=JSON.parse(JSON.stringify(diary,(k,v)=>{
-   if(!(v instanceof Blob))return v
-   return {photoIndex:files.push(v)-1,type:v.type}
-  }))
-  for(const r of [copy.current,...copy.history,...(copy.trash||[])]){
-   for(const p of [r.a,r.b])if(p?.file?.photoIndex!=null){
-    const file=files[p.file.photoIndex]
-    p.file={image:await upload(file,images),type:file.type}
+  // Serialize the frozen snapshot once. Never replace live photo handles.
+  const images={},photos=new Map()
+  for(const r of [diary.current,...diary.history,...(diary.trash||[])]){
+   for(const side of ['a','b']){
+    const file=r[side]?.file
+    if(file instanceof Blob&&!photos.has(file)){
+     photos.set(file,{image:await upload(file,images),type:file.type})
+    }
    }
   }
-  const body=JSON.stringify({diary:copy,images,options,requirePhoto:requirePhoto.checked,vibrate:el('vibrate').checked})
+  const body=JSON.stringify({diary,images,options,requirePhoto:requirePhoto.checked,vibrate:el('vibrate').checked},
+   (key,value)=>value instanceof Blob?photos.get(value):value)
   const name='doc-'+crypto.randomUUID()
   let count=0
   for(let i=0;i<body.length;){
@@ -106,7 +106,7 @@ const androidDiary=(()=>{
    await call('put',{name,part:count++,body:body.slice(i,end)})
    i=end
   }
-  const revision=copy.nativeRevision
+  const revision=diary.nativeRevision
   await call('commit',{name,count,base,revision})
   base=revision
   known.clear()
@@ -187,6 +187,7 @@ const androidDiary=(()=>{
   dirty=true
   if(ready){
    const active=diary.current.active?diary.current.a.t:0
+   if(active!==saved.active)storeFence.route(active,call,major>1||minor>=5)
    if(running&&active!==saved.active){read('reminders').then(o=>alarm(diary,o)).catch(()=>{})}
    saved.active=active
    flush()
@@ -269,7 +270,15 @@ const androidDiary=(()=>{
   }finally{call('discard').catch(()=>{})}
  }
  document.addEventListener('visibilitychange',()=>{
-  if(!document.hidden&&ready){scheduled='';dirty=true;flush()}
+  if(!document.hidden&&ready){storeFence.sync();scheduled='';dirty=true;flush()}
  })
- return {boot,stamp,freezeEntry,saved,changed,showAllowed,authorize,camera,tick,get ready(){return ready},get linked(){return !!port}}
+ async function exportSheet(buffer,name){
+  const bytes=new Uint8Array(buffer)
+  await call('sheetStart')
+  for(let i=0;i<bytes.length;i+=size){
+   await call('sheetPart',{body:btoa(String.fromCharCode(...bytes.subarray(i,i+size)))})
+  }
+  await call('sheetSave',{name},180000)
+ }
+ return {exportSheet,resolvePin:link=>call('resolvePin',{link},20000),boot,stamp,freezeEntry,saved,changed,showAllowed,authorize,camera,tick,get ready(){return ready},get linked(){return !!port}}
 })()
