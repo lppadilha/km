@@ -48,9 +48,15 @@ public final class Main extends Activity {
             finish();
             return;
         }
+        String key = Fence.token(this);
+        String fragment = "fence=" + key;
+        if (key.equals(getIntent().getStringExtra("locationKey"))) {
+            String position = getIntent().getStringExtra("position");
+            if (position != null) fragment += "&position=" + Uri.encode(position);
+        }
         home = Uri.parse(getString(R.string.site_origin)).buildUpon()
                 .appendPath("").appendQueryParameter("android", "1")
-                .appendQueryParameter("version", BuildConfig.VERSION_NAME).fragment("fence=" + Fence.token(this)).build();
+                .appendQueryParameter("version", BuildConfig.VERSION_NAME).fragment(fragment).build();
 
         // Prefer the default browser so the existing Drive session and offline data remain available.
         LinkedHashSet<String> candidates = new LinkedHashSet<>();

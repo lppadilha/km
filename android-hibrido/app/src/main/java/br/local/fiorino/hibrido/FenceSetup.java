@@ -13,6 +13,9 @@ import java.util.UUID;
 
 public final class FenceSetup extends Activity {
     private boolean waiting;
+    private boolean locating;
+    private final com.google.android.gms.tasks.CancellationTokenSource source =
+        new com.google.android.gms.tasks.CancellationTokenSource();
     private String action;
     private boolean granted(String name) { return checkSelfPermission(name) == android.content.pm.PackageManager.PERMISSION_GRANTED; }
     private void done(String text) {
@@ -30,10 +33,10 @@ public final class FenceSetup extends Activity {
             finish();
             return;
         }
-        if (!"start".equals(action) && !"test".equals(action)) { finish(); return; }
+        if (!"locate".equals(action) && !"start".equals(action) && !"test".equals(action)) { finish(); return; }
         TextView text = new TextView(this);
         text.setPadding(48,48,48,48);
-        text.setText(R.string.checking);
+        text.setText("locate".equals(action) ? R.string.locating : R.string.checking);
         setContentView(text);
         if (saved != null && saved.getBoolean("waiting")) { waiting = true; return; }
         check();
@@ -55,7 +58,10 @@ public final class FenceSetup extends Activity {
         super.onResume();
         if (waiting) {
             waiting = false;
-            if (!ready()) done("Aviso inativo. Confira as permissões nas configurações.");
+            if ("locate".equals(action)) {
+                if (!granted(permission.ACCESS_COARSE_LOCATION) || !getSystemService(LocationManager.class).isLocationEnabled()) done("Localização indisponível.");
+                else locate();
+            } else if (!ready()) done("Aviso inativo. Confira as permissões nas configurações.");
             else check();
         }
     }
@@ -66,6 +72,14 @@ public final class FenceSetup extends Activity {
     }
     @Override public void onRequestPermissionsResult(int code, String[] names, int[] results) {
         super.onRequestPermissionsResult(code,names,results);
+        if (code == 4) {
+            if (granted(permission.ACCESS_COARSE_LOCATION)) locate();
+            else if (shouldShowRequestPermissionRationale(permission.ACCESS_COARSE_LOCATION))
+                done("Permita a localização ao tocar em Minha posição.");
+            else settings("O Android bloqueou novos pedidos. Em Permissões, escolha Localização e permita durante o uso.",
+                new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:"+getPackageName())));
+            return;
+        }
         if (results.length == 0 || results[0] != 0) {
             settings("Ative notificações e localização precisa em Permissões → Localização → Permitir o tempo todo. A cerca usa a localização em segundo plano durante a rota.",
                 new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:"+getPackageName())));
@@ -73,6 +87,7 @@ public final class FenceSetup extends Activity {
     }
     @android.annotation.SuppressLint("MissingPermission")
     private void check() {
+        if ("locate".equals(action)) { locate(); return; }
         if (Build.VERSION.SDK_INT >= 33 && !granted(permission.POST_NOTIFICATIONS)) {
             requestPermissions(new String[]{permission.POST_NOTIFICATIONS},1);
         } else if (!Fence.alerts(this)) {
@@ -92,6 +107,42 @@ public final class FenceSetup extends Activity {
             finish();
         } else register();
     }
+    @Override protected void onDestroy() {
+        source.cancel();
+        super.onDestroy();
+    }
+
+    @android.annotation.SuppressLint("MissingPermission")
+    private void locate() {
+        if (!granted(permission.ACCESS_COARSE_LOCATION)) {
+            requestPermissions(new String[]{permission.ACCESS_FINE_LOCATION, permission.ACCESS_COARSE_LOCATION},4);
+            return;
+        }
+        if (!getSystemService(LocationManager.class).isLocationEnabled()) {
+            settings("Ative a localização do celular.",new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS));
+            return;
+        }
+        if (locating) return;
+        locating = true;
+        CurrentLocationRequest request = new CurrentLocationRequest.Builder()
+            .setPriority(Priority.PRIORITY_HIGH_ACCURACY).setDurationMillis(25000)
+            .setMaxUpdateAgeMillis(15000).build();
+        LocationServices.getFusedLocationProviderClient(this).getCurrentLocation(request,source.getToken())
+            .addOnCompleteListener(task -> {
+                if (isDestroyed() || isFinishing()) return;
+                android.location.Location point = task.isSuccessful() ? task.getResult() : null;
+                if (point == null) {
+                    done("Sem sinal de localização. Tente novamente em local aberto.");
+                    return;
+                }
+                String value = point.getLatitude()+","+point.getLongitude()+","+point.getAccuracy();
+                startActivity(new Intent(this, Main.class)
+                    .putExtra("locationKey",Fence.token(this)).putExtra("position",value)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP));
+                finish();
+            });
+    }
+
     @android.annotation.SuppressLint("MissingPermission")
     private void register() {
         Uri url = getIntent().getData();

@@ -2,6 +2,7 @@
  const el=id=>document.getElementById(id)
  const dialog=el('storeDialog'), address=el('shopAddress'), radius=el('shopRadius')
  const toggle=el('shopEnabled'), hint=el('shopHint'), test=el('shopTest')
+ const position=new URLSearchParams(location.hash.slice(1)).get('position')
  const token=new URLSearchParams(location.hash.slice(1)).get('fence')
  if(token && /^[a-f0-9-]{36}$/.test(token)){
   sessionStorage.setItem('storeKey',token)
@@ -114,6 +115,11 @@
   status.textContent=''
  }
  locate.onclick=()=>{
+  if(key && sessionStorage.installedVersion!=='1.2.0'){
+   localStorage.setItem('shopDraft',JSON.stringify({time:Date.now(),address:address.value,radius:radius.value,enabled:toggle.checked}))
+   native('locate')
+   return
+  }
   const id=++request
   if(!navigator.geolocation){status.textContent='Localização indisponível neste navegador.';return}
   locate.textContent='Localizando…'
@@ -147,6 +153,24 @@
    }catch(error){failed(error)}
   }
  }
+ if(key && position){
+  const [lat,lng,accuracy]=position.split(',').map(Number)
+  const draft=JSON.parse(localStorage.getItem('shopDraft')||'null')
+  localStorage.removeItem('shopDraft')
+  if(draft && Date.now()-draft.time<180000 && Math.abs(lat)<=90 && Math.abs(lng)<=180){
+   const reopen=()=>{
+    if(!data)return setTimeout(reopen,100)
+    el('preferences').showModal()
+    el('storeOpen').click()
+    address.value=draft.address
+    radius.value=draft.radius
+    toggle.checked=draft.enabled
+    setPoint([lat,lng],accuracy>500?14:17)
+    status.textContent='Posição do Android · precisão de '+Math.ceil(accuracy)+' m. Confira o pino antes de salvar.'
+   }
+   setTimeout(reopen,100)
+  }
+ }
  el('shopClose').onclick=()=>dialog.close()
  dialog.onclose=()=>{request++;resetLocation()}
  test.onclick=()=>{
@@ -170,4 +194,3 @@
   notice('Localização salva neste aparelho.')
  }
 })()
-
