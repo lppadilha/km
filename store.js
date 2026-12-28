@@ -27,7 +27,11 @@
   link.click()
   setTimeout(()=>{
    document.removeEventListener('visibilitychange',hide)
-   if(!left){
+   if(!left && !document.hidden){
+    if(action==='locate'){
+     if(dialog.open && status.textContent==='Aguardando o Android…')browserPosition()
+     return
+    }
     const msg='Se o Android não abriu, toque em Configurações → Localização da loja para tentar novamente.'
     if(dialog.open)hint.textContent=msg
     else notice(msg)
@@ -117,10 +121,15 @@
  locate.onclick=()=>{
   if(key && sessionStorage.installedVersion!=='1.2.0'){
    localStorage.setItem('shopDraft',JSON.stringify({time:Date.now(),address:address.value,radius:radius.value,enabled:toggle.checked}))
+   request++
+   status.textContent='Aguardando o Android…'
    native('locate')
    return
   }
   const id=++request
+  browserPosition()
+ }
+ function browserPosition(){
   if(!navigator.geolocation){status.textContent='Localização indisponível neste navegador.';return}
   locate.textContent='Localizando…'
   status.textContent='Aguardando a posição do celular. Se solicitado, permita a localização.'
@@ -153,24 +162,38 @@
    }catch(error){failed(error)}
   }
  }
- if(key && position){
-  const [lat,lng,accuracy]=position.split(',').map(Number)
+ function receivePosition(value){
+  if(!key || !value)return
+  // APK 1.2.1 encodes the separators before Uri.Builder.fragment encodes them again.
+  const parts=value.replace(/%2c/gi,',').split(',')
+  const [lat,lng,accuracy]=parts.map(Number)
   const draft=JSON.parse(localStorage.getItem('shopDraft')||'null')
   localStorage.removeItem('shopDraft')
-  if(draft && Date.now()-draft.time<180000 && Math.abs(lat)<=90 && Math.abs(lng)<=180){
+  if(draft && Date.now()-draft.time<180000){
+   const valid=parts.length===3 && parts.every(n=>n.trim()!=='') && Math.abs(lat)<=90 && Math.abs(lng)<=180 && Number.isFinite(accuracy) && accuracy>=0
    const reopen=()=>{
     if(!data)return setTimeout(reopen,100)
-    el('preferences').showModal()
-    el('storeOpen').click()
+    if(!el('preferences').open)el('preferences').showModal()
+    if(!dialog.open)el('storeOpen').click()
+    request++
     address.value=draft.address
     radius.value=draft.radius
     toggle.checked=draft.enabled
+    if(!valid){browserPosition();return}
+    map.invalidateSize()
     setPoint([lat,lng],accuracy>500?14:17)
     status.textContent='Posição do Android · precisão de '+Math.ceil(accuracy)+' m. Confira o pino antes de salvar.'
    }
    setTimeout(reopen,100)
   }
  }
+ receivePosition(position)
+ window.addEventListener('hashchange',()=>{
+  const params=new URLSearchParams(location.hash.slice(1))
+  if(!key || params.get('fence')!==key || !params.has('position'))return
+  history.replaceState(history.state,'',location.pathname+location.search)
+  receivePosition(params.get('position'))
+ })
  el('shopClose').onclick=()=>dialog.close()
  dialog.onclose=()=>{request++;resetLocation()}
  test.onclick=()=>{
@@ -194,3 +217,4 @@
   notice('Localização salva neste aparelho.')
  }
 })()
+
