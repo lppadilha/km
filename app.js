@@ -191,19 +191,25 @@ function report(full){
  const h=data.history,other=full?intervals(h,data.current):[]
  const current=startOf(at,unit)
  const {rows,gaps,stops,mine,others}=totals(h,other,unit,at)
+ const previous=new Date(current)
+ if(unit==='month')previous.setMonth(previous.getMonth()-1)
+ else previous.setDate(previous.getDate()-(unit==='week'?7:1))
+ const prior=totals(h,other,unit,+previous)
+ const before={box:prior.stops,route:prior.rows.length,road:prior.mine,van:prior.others}
  const metrics=[['box','Entregas',stops],['route','Rotas',rows.length],['road','Meus km',mine]]
  if(full)metrics.push(['van','Km de outros',others])
  return `<div class="report">
  ${full?`<div class="periods">${[['day','Diário'],['week','Semanal'],['month','Mensal']].map(([key,name])=>`<button aria-pressed="${unit===key}" onclick="period='${key}';limit=15;render('history')">${name}</button>`).join('')}</div>`:''}
  ${full?`<div class="line"><h2>Resumo</h2><div class="period-picker"><span id="periodNotice">${periodWarning()}</span><button id="pickPeriod" aria-haspopup="dialog" onclick="openCalendar()">${icon('calendar')}<span>${periodLabel(current,unit)}</span>${icon('right')}</button></div></div>`:'<h2>Resumo de hoje</h2>'}
+ <small class="comparison">Comparação com ${periodLabel(+previous,unit)}</small>
  <div class="metrics">${metrics.map(([key,label,value])=>{
- const content=`<i>${icon(key)}</i><span>${label}</span><strong>${value.toLocaleString('pt-BR')}</strong>`
+ const content=`<i>${icon(key)}</i><span>${label}</span><strong>${value.toLocaleString('pt-BR')}</strong>${compareMetric(value,before[key])}`
  return full?`<button class="metric" data-metric="${key}" aria-expanded="${chartKey===key}" aria-controls="historyChart" onclick="toggleChart('${key}')">${content}<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 13V9M8 13V3M13 13V6"/></svg></button>`:`<section class="metric">${content}</section>`
  }).join('')}</div>
  ${full?`<div id="historyChart">${chartView(chartKey,unit,at)}</div>`:''}
  ${unit==='month'?`<button class="primary excel" onclick="exportMonth(this,${current})">${icon('download')}Exportar mês em Excel</button>`:''}
  ${full?'<small>As rotas e entregas contam na data do retorno. Os km de outros contam na próxima saída.</small>':''}
- </div>${routes(rows,full)}`
+ </div>${routes(rows,full)}${full?trashView():""}`
 }
 function gauge(p,hint){
  const n=p.bars
@@ -236,6 +242,7 @@ req.onupgradeneeded=()=>req.result.createObjectStore('routes')
 req.onerror=()=>app.textContent='Armazenamento indisponível. Use uma janela normal do navegador.'
 req.onsuccess=()=>{
  db=req.result
+ loadReminders()
  openDiary(sessionStorage.getItem('testMode')==='1',true)
 }
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{watchUpdates(reg);return navigator.serviceWorker.ready}).then(()=>{
@@ -392,6 +399,7 @@ function bindStops(field,r,editing=false){
   if(!editing)save()
  })
  suggestStops(field)
+ watchDuplicates(field)
 }
 function stops(r,editing=false){return `<section><div class="line"><label for="route">${icon('pin')}Destinos</label><b id="counter">${deliveries(count(r))}</b></div><textarea id="route" autocorrect="off" autocomplete="off" spellcheck="false" autocapitalize="off">${esc(r.route)}</textarea><small>Uma entrega por linha. ${editing?'Salve para confirmar as alterações.':r.active?'Remova os locais que não visitou.':'A lista é salva automaticamente.'}</small></section>`}
 const back='<button class="plain" onclick="render()">'+icon('back')+' Painel</button>'
@@ -439,6 +447,7 @@ function home(r,h,last){
  <p>${r.active?info(r.a)+'<br>Saída em '+date(r.a):last?'Último retorno · '+km(last.b.k)+'<br>'+date(last.b):'Pronto para a próxima entrega?'}</p>
  <button class="primary" onclick="render('form')">${icon(r.active?'return':'plus')}${r.active?'Registrar retorno':r.a.t||r.a.k?'Continuar saída':'Registrar saída'}</button></section>
  ${r.active?!r.a.file?stops(r):'<div class="grid">'+stops(r)+'<section><h2>Painel na saída</h2>'+photo(r.a)+'</section></div>':''}
+ <button class="plain danger" style="display:${r.active?'flex':'none'}" onclick="changeRoute(0,'cancel')">Cancelar rota</button>
  <div id="today">${report(false)}</div>`
 }
 const requirePhoto=$('#requirePhoto')
@@ -463,13 +472,14 @@ function form(r,p,last){
 }
 function detail(item){
  return `<div class="line"><button class="plain" onclick="render('history')">${icon('back')} Histórico</button><button onclick="editRoute(${data.history.indexOf(item)})">Editar rota</button></div>
- <section><div class="line"><div><h1>${km(item.b.k-item.a.k)}</h1><small>${esc(routeDuration(item))}</small></div><b id="counter">${deliveries(count(item))}</b></div><p>${fuel(item)}<br>${gap(item)}</p><h2>${icon('pin')}Destinos</h2><div class="note">${destinationList(item)}</div></section><div class="grid">${['a','b'].map(s=>`<section><h2>${icon(s==='a'?'go':'return')}${s==='a'?'Saída':'Retorno'}</h2>${info(item[s])}${photo(item[s])}</section>`).join('')}</div>`
+ <section><div class="line"><div><h1>${km(item.b.k-item.a.k)}</h1><small>${esc(routeDuration(item))}</small></div><b id="counter">${deliveries(count(item))}</b></div><p>${fuel(item)}<br>${gap(item)}</p><h2>${icon('pin')}Destinos</h2><div class="note">${destinationList(item)}</div></section><div class="grid">${['a','b'].map(s=>`<section><h2>${icon(s==='a'?'go':'return')}${s==='a'?'Saída':'Retorno'}</h2>${info(item[s])}${photo(item[s])}</section>`).join('')}</div>${recordActions(item)}`
 }
 function render(page='home'){
  urls.forEach(u=>URL.revokeObjectURL(u));urls=[]
  const {current:r,history:h}=data,last=h[0],p=r.active?r.b:r.a
  lock(false)
  nav(page,r.active)
+ checkReminder()
  app.innerHTML=(page==='clients'?clientsPage():page==='history'?report(true):page==='home'?home(r,h,last):page==='form'?form(r,p,last):detail(h[page]))+'<footer><small>Dados salvos só neste navegador. Exporte antes de limpar os dados do site.</small></footer>'
  if(page==='clients')bindClients()
  if(page==='history'&&chartKey)inspectBar($('#historyChart .bucket[aria-pressed=true]'))
@@ -552,6 +562,7 @@ function render(page='home'){
  const old=structuredClone(data),finish=r.active
  if(!p.file)p.t=stamp
  if(finish){
+  if(r.editedAt)r.editedAt=Math.max(Date.now(),r.editedAt+1)
   const delivered=new Set(places(r).map(clientNameKey))
   data.excludedClients=data.excludedClients?.filter(key=>!delivered.has(key))
   r.active=false;r.deliveries=count(r);r.route=places(r).join('\n');anchor=r.b.t;h.unshift(r);data.current=draft()

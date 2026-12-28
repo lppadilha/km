@@ -104,8 +104,8 @@ const driveBackup=(()=>{
   if(file.diario==='v2'&&payload.version===2&&payload.day===file.day&&Array.isArray(payload.records)&&payload.records.length)return payload.records
   throw problem('Formato de backup inválido.')
  }
- const stage=r=>r.active?'start':'done'
- const routes=()=>data.current.active?[data.current,...data.history]:data.history
+ const stage=r=>r.deleted?'trash':r.active?'start':'done'
+ const routes=()=>[...(data.current.active?[data.current]:[]),...data.history,...(data.trash||[])]
  function encodePhoto(file){
   return new Promise((resolve,reject)=>{
    const reader=new FileReader()
@@ -116,7 +116,7 @@ const driveBackup=(()=>{
  }
  async function encodeRecord(r){
   const copy=structuredClone(r)
-  if(copy.active){copy.b={};copy.route=copy.initialStops?.join('\n')||copy.route}
+  if(copy.active)copy.b={}
   for(const p of [copy.a,copy.b])if(p.file)p.file=await encodePhoto(p.file)
   return copy
  }
@@ -160,15 +160,15 @@ const driveBackup=(()=>{
      for(const record of await download(token,file)){
       const key=routeId(record)
       const prior=merged.get(key)
-      if(!prior||(!record.active&&prior.active)||!!prior.active===!!record.active&&(record.editedAt||0)>(prior.editedAt||0))merged.set(key,record)
+      if(!prior||(record.editedAt||0)>(prior.editedAt||0)||record.editedAt===prior.editedAt&&!record.active&&prior.active)merged.set(key,record)
      }
     }
     let changed=false
     for(const item of items){
      const key=routeId(item),prior=merged.get(key)
-     if(prior&&!prior.active&&item.active)continue
-     if(prior&&!!prior.active===!!item.active){
+     if(prior){
       if((prior.editedAt||0)>(item.editedAt||0))throw problem('O Drive tem uma versão mais recente dessa rota.')
+      if(!prior.active&&item.active&&!item.editedAt&&!item.deleted)continue
       if(revision(prior)===revision(item))continue
      }
      merged.set(key,await encodeRecord(item))
@@ -213,7 +213,7 @@ const driveBackup=(()=>{
   if(data.current.active||data.current.route||Object.keys(data.current.a).length)throw problem('Conclua a rota ou o rascunho antes de restaurar.')
   const {token}=await auth('token')
   const list=await files(token,config.folder)
-  const local=new Set(data.history.map(routeId))
+  const local=new Set([...data.history,...(data.trash||[])].map(routeId))
   const missing=list.filter(f=>f.diario==='v2'||!local.has(f.route)).sort((a,b)=>b.diario.localeCompare(a.diario))
   if(!missing.length)return show('Nenhuma rota nova para importar nesta pasta.')
   if(!confirm('Verificar '+missing.length+' arquivo(s) e importar as rotas ausentes com fotos? Os registros existentes serão mantidos.'))return paint()
@@ -228,7 +228,13 @@ const driveBackup=(()=>{
     if(local.has(key))continue
     const r=await decode(record)
     sent[key]=revision(r)
-    if(r.active)active.set(key,r)
+    if(r.deleted){
+     next.trash??=[]
+     next.trash.push(r)
+     local.add(key)
+     active.delete(key)
+     imported++
+    }else if(r.active)active.set(key,r)
     else{
      active.delete(key)
      local.add(key)
