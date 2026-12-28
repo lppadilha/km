@@ -78,20 +78,27 @@ const launchParams=new URLSearchParams(location.search)
 if(launchParams.get('android')==='1'||document.referrer.startsWith('android-app://br.local.fiorino.hibrido/')){
  sessionStorage.setItem('apkLaunch','1')
  const version=launchParams.get('version')
- if(launchParams.get('android')==='1')sessionStorage.setItem('installedVersion',/^\d+\.\d+\.\d+(-debug)?$/.test(version)?version:'1.0.0')
+ if(launchParams.get('android')==='1'){
+  if(/^\d+\.\d+\.\d+(-debug)?$/.test(version))sessionStorage.setItem('installedVersion',version)
+  else sessionStorage.removeItem('installedVersion')
+ }
 }else if(!launchParams.has('drive')&&!pageReloaded){
  sessionStorage.removeItem('apkLaunch')
  sessionStorage.removeItem('installedVersion')
 }
 if(sessionStorage.getItem('apkLaunch')==='1'){
  const installed=sessionStorage.getItem('installedVersion')
- if(installed)document.getElementById('apkVersion').textContent='Versão instalada · '+installed
+ const label=document.getElementById('apkVersion')
+ const available=label.textContent.match(/\d+\.\d+\.\d+/)?.[0]
+ label.textContent=installed?'Versão desta sessão · '+installed:'Versão da sessão não informada'
  const link=document.getElementById('apkDownload')
  link.removeAttribute('href')
  link.removeAttribute('download')
  link.setAttribute('role','link')
  link.setAttribute('aria-disabled','true')
- link.nextElementSibling.textContent='O aplicativo Android já está instalado.'
+ link.nextElementSibling.textContent=available&&installed!==available
+  ? 'APK disponível · '+available+'. Se já atualizou, feche o app e abra pelo ícone. Atualizar a página não instala o APK.'
+  : 'O aplicativo Android já está instalado.'
 }
 document.getElementById('reloadVersion').onclick=()=>location.reload()
 function watchUpdates(reg){
