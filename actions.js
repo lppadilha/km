@@ -11,7 +11,7 @@ function watchDuplicates(field){
    else seen.set(key,name)
   }
   warning.hidden=!duplicates.size
-  warning.textContent='⚠ Destino repetido · '+[...duplicates].join(', ')+'. Cada linha conta como uma entrega.'
+  warning.textContent='⚠ Destino repetido · '+[...duplicates].join(', ')+'. Confira se as duas paradas são necessárias.'
  }
  field.addEventListener('input',check)
  check()

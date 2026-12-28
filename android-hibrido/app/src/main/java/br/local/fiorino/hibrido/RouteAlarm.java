@@ -73,7 +73,7 @@ public final class RouteAlarm extends BroadcastReceiver {
         if(Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())||Intent.ACTION_MY_PACKAGE_REPLACED.equals(intent.getAction()))
         {
             PendingResult result=goAsync();
-            new Thread(()->{try{StoreFence.restore(context);}finally{result.finish();}}).start();
+            new Thread(()->{try{StoreFence.restore(context);ClientFence.restore(context);}finally{result.finish();}}).start();
         }
     }
 }

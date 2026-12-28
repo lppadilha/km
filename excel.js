@@ -91,7 +91,7 @@ function monthlyWorkbook({rows,gaps,stops,mine,others},monthName){
  put(extra,j,5,{formula:'SUM(E5:E'+(j-1)+')',result:others},navy,white,11,true,'right')
  band(main,2,'Diário da Fiorino  •  '+monthName)
  headings(main,3,['Total de entregas','Meus km','Km de outros','Rotas'])
- band(main,5,'Cada cliente listado conta como uma entrega. A data é a do retorno.',white,ink,10)
+ band(main,5,'Visitas não contam como entrega. A data é a do retorno.',white,ink,10)
  band(main,6,'Os km são da rota completa e aparecem apenas na primeira linha de cada rota.',pale,ink,10)
  headings(main,7,['Data','Cliente','Rota','Km da rota'])
  let y=8,previous=null,shade=false
@@ -101,6 +101,7 @@ function monthlyWorkbook({rows,gaps,stops,mine,others},monthName){
   const bg=shade?white:'FFF0F5FF'
   places(r).forEach((client,index)=>{
    put(main,y,2,day,bg,ink,10,false,'center').numFmt='dd/mm/yyyy'
+   if(r.visits?.[index])client='Visita · '+client
    put(main,y,3,client,bg)
    put(main,y,4,i+1,bg,ink,10,false,'center')
    put(main,y,5,index===0?r.b.k-r.a.k:null,bg,ink,10,false,'right')
@@ -108,10 +109,10 @@ function monthlyWorkbook({rows,gaps,stops,mine,others},monthName){
    y++
   })
  })
- if(!stops)band(main,y++,'Nenhuma entrega concluída neste mês.',white,ink,10)
+ if(!rows.length)band(main,y++,'Nenhuma entrega concluída neste mês.',white,ink,10)
  main.mergeCells(y,2,y,4)
  put(main,y,2,'Total de locais de entrega para comissão',navy,white,11,true)
- put(main,y,5,{formula:'COUNTA(C8:C'+(y-1)+')',result:stops},navy,white,12,true,'right')
+ put(main,y,5,{formula:'COUNTA(C8:C'+(y-1)+')-COUNTIF(C8:C'+(y-1)+',"Visita · *")',result:stops},navy,white,12,true,'right')
  main.getRow(y).height=30
  const stats=[['E'+y,stops],['SUM(E8:E'+(y-1)+')',mine],['Intervalos!E'+j,others],['COUNT(E8:E'+(y-1)+')',rows.length]]
  stats.forEach(([formula,result],i)=>put(main,4,i+2,{formula,result},pale,navy,15,true,'center'))

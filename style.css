@@ -402,6 +402,7 @@ html.picking{overflow:hidden;overscroll-behavior:none}
 #clientConflict:empty{display:none}
 #editClient .actions button{padding-inline:10px}
 #editClient .primary{flex:1}
+#editClient #deleteClient[hidden]{display:none}
 #editClient #deleteClient{width:100%;margin-top:14px;min-height:44px;color:#b42318;border-top:1px solid var(--line);border-radius:0;padding-top:12px}
 .dark #editClient #deleteClient{color:#fda29b}
 @media(max-width:420px){.menu-item{min-width:0;padding-inline:2px}}
@@ -442,10 +443,10 @@ html.picking{overflow:hidden;overscroll-behavior:none}
 #storeOptions>small:last-child{margin-bottom:0}
 #storeOptions>label{line-height:1.4;text-wrap:balance}
 #storeOptions label{display:block;font-size:14px;font-weight:550}
-#storeCoords{display:block;width:100%;margin:7px 0 12px;min-width:0;font-size:16px;background:var(--card);color:var(--text);padding:12px;border:1px solid var(--line);border-radius:10px}
-#storeMap{height:clamp(205px,32vh,280px);border-radius:14px;overflow:hidden;isolation:isolate;background:#e6ecef;color:#172033}
-#storeMap .leaflet-control-attribution{font:11px/1.6 Arial,sans-serif}
-#storeMap .storePin{background:#e53b42;border:3px solid white;border-radius:50% 50% 50% 0;transform:rotate(-45deg);height:28px;width:28px;box-shadow:0 2px 6px #0005;display:grid;place-items:center}
+#storeCoords,#clientCoords{display:block;width:100%;margin:7px 0 12px;min-width:0;font-size:16px;background:var(--card);color:var(--text);padding:12px;border:1px solid var(--line);border-radius:10px}
+:is(#storeMap,#clientMap){height:clamp(205px,32vh,280px);border-radius:14px;overflow:hidden;isolation:isolate;background:#e6ecef;color:#172033}
+:is(#storeMap,#clientMap) .leaflet-control-attribution{font:11px/1.6 Arial,sans-serif}
+:is(#storeMap,#clientMap) .storePin{background:#e53b42;border:3px solid white;border-radius:50% 50% 50% 0;transform:rotate(-45deg);height:28px;width:28px;box-shadow:0 2px 6px #0005;display:grid;place-items:center}
 .storePin:after{content:"";width:8px;height:8px;background:white;border-radius:50%}
 .storeLegend{display:flex;align-items:center;gap:7px;margin-top:14px;font-size:13px}
 .storeLegend:before{content:"";width:11px;height:11px;border:2px solid #3973e8;border-radius:50%;background:#3973e826}
@@ -456,7 +457,7 @@ html.picking{overflow:hidden;overscroll-behavior:none}
 #storeOptions>button{width:100%;margin:4px 0}
 #storeSave{background:var(--brand);color:white;border-radius:10px}
 #storeOptions [hidden]{display:none!important}
-#storeMap img{margin:0;max-height:none}
+:is(#storeMap,#clientMap) img{margin:0;max-height:none}
 
 /* Shared sizing for page content, embedded forms and dialogs. */
 :root{--screen-gap:clamp(12px,4vw,20px);--dialog-gap:clamp(12px,4vw,20px)}
@@ -470,10 +471,17 @@ dialog:not([id]) img{max-inline-size:100%;max-block-size:min(78dvh,calc(100dvh -
 .metric strong{overflow-wrap:anywhere}
 .panel{container-type:inline-size}
 @container (max-width:325px){
- .instruments{grid-template-columns:minmax(0,1fr);gap:14px}
- .instruments .fuel{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;border:0;border-top:1px solid var(--line);padding:12px 0 0}
- .instruments .adjust{margin:0}
- .instruments .km-control #k{padding-inline:12px}
+ .instruments{gap:6px}
+ .instruments .fuel{padding-left:5px}
+ .instruments .adjust{gap:2px}
+ .instruments .km-control #k{padding-inline:5px}
+ .instruments label,.instruments .fuel strong{font-size:14px}
+}
+@container (max-width:292px){
+ .instruments .km-control{flex-direction:column}
+ .instruments .km-control #k{flex:none;text-align:center}
+ .km-control .grip{width:100%;height:44px}
+ .instruments label{justify-content:center;text-align:center}
 }
 @media(max-width:420px){
  main{padding-inline:var(--screen-gap)}
@@ -511,3 +519,38 @@ dialog:not([id]) img{max-inline-size:100%;max-block-size:min(78dvh,calc(100dvh -
  body{padding-top:env(safe-area-inset-top);padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
  .sidebar{padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
 }
+
+#editClient{max-height:90dvh;overflow:auto;overscroll-behavior:contain}
+#editClient .suggestions small{margin:0}
+#editClient .setting{display:flex;align-items:center;margin-top:16px;padding:14px 0;border-bottom:1px solid var(--line)}
+#editClient .setting small{margin:4px 0 0;line-height:1.4}
+#editClient .delivery-label{display:block;margin-top:16px}
+#editClient #clientHint{margin:8px 0 14px;line-height:1.4}
+#editClient #clientMap{height:clamp(165px,28dvh,245px)}
+#newClient{padding:9px 13px}
+
+.stop-editor{position:relative}
+.stop-mirror{position:absolute;top:1px;left:1px;pointer-events:none;user-select:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:break-word;padding:12px 15px;font-size:16px;color:var(--text)}
+#route.has-visits{color:transparent;caret-color:var(--text)}
+.visit-stop,.visit-stop small{color:#b54708}
+.dark .visit-stop,.dark .visit-stop small{color:#ffb463}
+@media(forced-colors:active){
+ .stop-mirror{display:none}
+ #route.has-visits{color:CanvasText}
+}
+
+.client-filters{margin-top:12px}
+#visitFilter{padding:8px 14px;font-size:14px;border-radius:20px}
+#visitFilter[aria-pressed=true],.client-row.visit-stop i{color:#b54708;background:#fff3e2;border-color:currentColor}
+.dark #visitFilter[aria-pressed=true],.dark .client-row.visit-stop i{color:#ffb463;background:#482b16}
+
+.prefs-group{border-top:1px solid var(--line)}
+.prefs-group>summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;font-size:16px;font-weight:550;padding:18px 0;list-style:none}
+.prefs-group>summary::-webkit-details-marker{display:none}
+.prefs-group>summary:after{content:'';width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin-right:8px}
+.prefs-group[open]>summary:after{transform:rotate(225deg)}
+.alert-options{padding:0 12px;margin-bottom:14px;border:1px solid var(--line);border-radius:12px}
+.alert-options>.setting:first-child{border:0}
+.alert-options>small:not([hidden]):not(:empty){display:block;margin-bottom:12px}
+.alert-options>button:not([hidden]){width:100%;margin-bottom:12px}
+.alert-options [hidden]{display:none!important}

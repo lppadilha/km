@@ -13,15 +13,27 @@
 <label class="setting"><span>Modo escuro<small>Usar cores escuras no aplicativo.</small></span><input role="switch" type="checkbox" id="darkMode"></label>
 <label class="setting"><span>Exigir foto do painel<small>Mostrar a câmera e exigir uma foto na saída e outra no retorno.</small></span><input role="switch" type="checkbox" id="requirePhoto"></label>
 <label class="setting"><span>Modo teste<small>Explore rotas e entregas fictícias. Desative para voltar aos seus registros.</small></span><input role="switch" type="checkbox" id="testMode"></label>
+<details class="prefs-group" id="notifications">
+<summary>Notificações</summary>
+<div class="alert-options">
+<label class="setting"><span>Chegada ao cliente<small>Avisar a 50 m de um destino com endereço salvo. Visitas sem entrega ficam de fora.</small></span><input id="clientAlerts" role="switch" type="checkbox"></label>
+<label class="setting"><span>Retorno à loja<small>Avisar ao voltar para a área definida em Localização da loja.</small></span><input id="storeEnabled" role="switch" type="checkbox"></label>
+<small id="storePermissionHelp" hidden>Para receber os avisos com a tela bloqueada, permita notificações, localização precisa e acesso o tempo todo. A cerca só é ativada em rotas reais.</small>
+<button id="storePermissions" hidden>Autorizar localização e avisos</button>
+<small id="storeState" role="status"></small>
+
 <label class="setting"><span>Notificar rota aberta<small id="reminderHelp">Escolha quando receber um aviso se a rota continuar aberta.</small></span><input role="switch" type="checkbox" id="reminderSwitch" aria-controls="reminderOptions"></label>
 <div id="reminderOptions" hidden>
 <label>Primeiro aviso<input id="firstReminder" type="time" value="12:20" required></label>
 <label><span><input id="secondEnabled" type="checkbox" checked> Segundo aviso</span><input id="secondReminder" type="time" value="17:50"></label>
 <small id="reminderStatus" role="status"></small>
 </div>
+</div>
+</details>
 <label class="setting"><span>Vibração<small>Ao ajustar o hodômetro e o combustível.</small></span><input role="switch" type="checkbox" id="vibrate"></label>
-<label class="setting"><span>Localização da loja<small>Avisar quando voltar durante uma rota no Android.</small></span><input id="storeEnabled" role="switch" type="checkbox" aria-controls="storeOptions"></label>
-<section id="storeOptions" hidden>
+<details class="prefs-group" id="storeEditor">
+<summary>Localização da loja</summary>
+<section id="storeOptions">
 <label for="storeCoords">Coordenadas ou link do Google Maps</label>
 <input id="storeCoords" type="text" autocomplete="off" spellcheck="false" placeholder="Cole o link ou -23.55052, -46.63331">
 <div id="storeMap" aria-label="Mapa da loja"></div>
@@ -31,10 +43,8 @@
 <small id="radiusHelp" hidden>Abaixo de 100 m, o Android pode deixar de detectar a chegada.</small>
 <small id="storeHint" role="status"></small>
 <button id="storeSave" disabled>Salvar localização</button>
-<small id="storePermissionHelp" hidden>Para receber o aviso com a tela bloqueada, permita notificações, localização precisa e acesso o tempo todo. A cerca só é ativada em rotas reais.</small>
-<button id="storePermissions" hidden>Autorizar localização e avisos</button>
-<small id="storeState" role="status"></small>
 </section>
+</details>
 <div id="nativePanel" hidden>
 <strong>Diário no Android</strong>
 <small id="nativeState" role="status">Conectando ao banco do aparelho…</small>

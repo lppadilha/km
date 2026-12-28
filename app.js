@@ -5,7 +5,25 @@ const clockFormat=new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'2-digit'
 const date=p=>clockFormat.format(p.t),km=v=>Number(v).toLocaleString('pt-BR')+' km'
 const draft=()=>({route:'',a:{},b:{}})
 const places=r=>r.route.split(/\r?\n/).map(s=>s.trim()).filter(Boolean)
-const count=r=>places(r).length
+// Preserve the original classification of completed stops, even after a client changes.
+function visitFlags(names,original){
+ const visits=new Set((data.clientProfiles||[]).filter(c=>c.visitOnly).map(c=>clientNameKey(c.name)))
+ const previous=new Map()
+ if(original)places(original).forEach((name,i)=>{
+  const key=clientNameKey(name)
+  if(!previous.has(key))previous.set(key,[])
+  previous.get(key).push(!!original.visits?.[i])
+ })
+ return names.map(name=>{
+  const key=clientNameKey(name)
+  return previous.get(key)?.shift()??visits.has(key)
+ })
+}
+function count(r){
+ const names=places(r)
+ const flags=r===data?.current?visitFlags(names):r.visits
+ return flags?names.reduce((n,_,i)=>n+Number(!flags[i]),0):names.length
+}
 const deliveries=n=>n+' entrega'+(n===1?'':'s')
 const bars=n=>n+' barra'+(n===1?'':'s')+(n===1?' · reserva':'')
 const level=p=>p.bars==null?p.f+'%':bars(p.bars)
@@ -267,8 +285,8 @@ function photo(p){
  return `<img class="preview" alt="Painel" src="${url}"><small>Registro em ${date(p)}</small>`
 }
 function formatStops(text){
- return text.normalize('NFC').replace(/[^\p{L}0-9 \n]/gu,'').split('\n').map(line=>line.toLocaleLowerCase('pt-BR')
-  .replace(/\p{L}/u,letter=>letter.toLocaleUpperCase('pt-BR'))).join('\n')
+ return text.normalize('NFC').replace(/[^\p{L}0-9() \n]/gu,'').toLocaleLowerCase('pt-BR')
+  .replace(/(^|[\s(])\p{L}/gu,initial=>initial.toLocaleUpperCase('pt-BR'))
 }
 function bindFilteredInput(field,format,commit){
  function update(){
@@ -302,7 +320,7 @@ function bindKm(odometer,commit){
  bindFilteredInput(odometer,text=>text.replace(/\D/g,'').slice(0,7),commit,false)
 }
 
-function suggestStops(field){
+function suggestStops(field,directory,onSelect){
  let rankedClients
  const list=document.createElement('div')
  list.className='suggestions'
@@ -318,17 +336,30 @@ function suggestStops(field){
   const lineEnd=end<0?field.value.length:end
   const query=clientSearchKey(field.value.slice(start,lineEnd))
   if(!query)return
-  rankedClients??=[...clientDirectory().values()].sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name,'pt-BR'))
-  for(const c of rankedClients){
-   if(c.search===query||!c.search.startsWith(query))continue
+  rankedClients??=[...(directory||clientDirectory()).values()].sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name,'pt-BR'))
+  let candidates=rankedClients
+  if(onSelect){
+   const exact=[],prefix=[],similar=[],other=[]
+   for(const c of rankedClients){
+    if(c.search===query)exact.push(c)
+    else if(c.search.startsWith(query))prefix.push(c)
+    else if(similarClientName(c.search,query))similar.push(c)
+    else if(c.search.includes(query))other.push(c)
+   }
+   candidates=exact.concat(prefix,similar,other)
+  }
+  for(const c of candidates){
+   if(!onSelect&&(c.search===query||!c.search.startsWith(query)))continue
    const option=document.createElement('button')
    option.type='button'
+   if(c.visitOnly)option.classList.add('visit-stop')
    option.textContent=c.name
    const info=document.createElement('small')
-   info.textContent=deliveries(c.n)
+   info.textContent=c.visitOnly?'Só visita':deliveries(c.n)
    option.append(info)
    option.onpointerdown=e=>e.preventDefault()
    option.onclick=()=>{
+    if(onSelect)return onSelect(c)
     const emptyNext=end>=0&&(end+1===field.value.length||field.value[end+1]==='\n')
     field.setRangeText(c.name+'\n',start,lineEnd+(emptyNext?1:0),'end')
     field.focus({preventScroll:true})
@@ -367,13 +398,13 @@ function editRoute(index){
  ${stops(item,true)}<p id="editError" role="alert"></p>
  <div class="actions"><button type="button" id="cancelEdit">Cancelar</button><button class="primary">Salvar alterações</button></div></form>`
  scrollTo(0,0)
- bindStops($('#route'),item,true)
+ bindStops($('#route'),item,original)
  for(const side of ['a','b'])bindKm($('#km-'+side),value=>item[side].k=value)
  $('#cancelEdit').onclick=()=>render(index)
  $('#editRoute').onsubmit=async e=>{
   e.preventDefault()
   const error=message=>$('#editError').textContent=message
-  if(!count(item))return error('Informe pelo menos um destino.')
+  if(!places(item).length)return error('Informe pelo menos um destino.')
   if(+item.b.k<+item.a.k)return error('O retorno deve ser igual ou maior que a saída.')
   if(previous&&+item.a.k<+previous.b.k)return error('A saída deve ser de pelo menos '+km(previous.b.k)+'.')
   if(next&&+item.b.k>+next.a.k)return error('O retorno não pode passar da próxima saída de '+km(next.a.k)+'.')
@@ -405,22 +436,52 @@ function editRoute(index){
  }
 }
 
-function bindStops(field,r,editing=false){
+// Textareas cannot style individual lines. Mirror only mixed/visit routes.
+function bindStops(field,r,original=null){
+ const mirror=field.previousElementSibling
+ function syncScroll(){
+  mirror.scrollTop=field.scrollTop
+ }
+ function highlight(){
+  const flags=original?r.visits:visitFlags(places(r))
+  const active=!!flags?.includes(true)
+  field.classList.toggle('has-visits',active)
+  mirror.hidden=!active
+  if(!active)return
+  let i=0
+  mirror.replaceChildren(...field.value.split('\n').map(line=>{
+   const span=document.createElement('span')
+   if(line.trim()&&flags[i++])span.className='visit-stop'
+   span.textContent=line+'\n'
+   return span
+  }),document.createTextNode('\u200b'))
+  syncScroll()
+ }
+ field.addEventListener('scroll',syncScroll)
+ new ResizeObserver(()=>{
+  mirror.style.width=field.clientWidth+'px'
+  mirror.style.height=field.clientHeight+'px'
+  syncScroll()
+ }).observe(field)
+ highlight()
  bindFilteredInput(field,formatStops,value=>{
   if(r.route===value)return
   r.route=value
+  if(original)r.visits=visitFlags(places(r),original)
+  highlight()
   $('#counter').textContent=deliveries(count(r))
-  if(!editing)save()
+  if(!original)save()
  })
  suggestStops(field)
  watchDuplicates(field)
 }
-function stops(r,editing=false){return `<section><div class="line"><label for="route">${icon('pin')}Destinos</label><b id="counter">${deliveries(count(r))}</b></div><textarea id="route" autocorrect="off" autocomplete="off" spellcheck="false" autocapitalize="off">${esc(r.route)}</textarea><small>Uma entrega por linha. ${editing?'Salve para confirmar as alterações.':r.active?'Remova os locais que não visitou.':'A lista é salva automaticamente.'}</small></section>`}
+function stops(r,editing=false){return `<section><div class="line"><label for="route">${icon('pin')}Destinos</label><b id="counter">${deliveries(count(r))}</b></div><div class="stop-editor"><div class="stop-mirror" aria-hidden="true" hidden></div><textarea id="route" autocorrect="off" autocomplete="off" spellcheck="false" autocapitalize="off">${esc(r.route)}</textarea></div><small>Um destino por linha. ${editing?'Salve para confirmar as alterações.':r.active?'Remova os locais que não visitou.':'A lista é salva automaticamente.'}</small></section>`}
 const back='<button class="plain" onclick="render()">'+icon('back')+' Painel</button>'
 function destinationList(item,compact=false){
  const original=item.initialStops
  const final=places(item)
- if(!original)return esc(final.join(compact?', ':'\n'))
+ const label=(name,i)=>item.visits?.[i]?name+' (visita)':name
+ if(!original)return esc(final.map(label).join(compact?', ':'\n'))
  const key=name=>name.normalize().toLocaleLowerCase('pt-BR').replace(/\s+/g,' ')
  const remaining=new Map()
  for(const name of original)remaining.set(key(name),(remaining.get(key(name))||0)+1)
@@ -434,7 +495,7 @@ function destinationList(item,compact=false){
   const cls=added?'added':'removed',label=added?'Adicionado':'Removido'
   return '<span class="stop-change '+cls+'"><span role="img" aria-label="'+label+'">'+(added?'+':'−')+'</span> '+esc(name)+'</span>'
  }
- const rows=final.map(name=>take(name)?esc(name):change(name,true))
+ const rows=final.map((name,i)=>take(name)?esc(label(name,i)):change(label(name,i),true))
  for(const name of original)if(take(name))rows.push(change(name,false))
  return rows.join(compact?', ':'\n')
 }
@@ -588,7 +649,7 @@ function render(page='home'){
  }
  if(p.bars==null)return alert('Selecione as barras de combustível.')
  r.route=formatStops(r.route)
- if(!count(r))return alert('Informe pelo menos um destino.')
+ if(!places(r).length)return alert('Informe pelo menos um destino.')
  if(prev&&+p.k<+prev.k)return alert('Hodômetro abaixo da leitura anterior.')
  if(prev&&stamp<prev.t)return alert('Confira o relógio do aparelho e o horário do registro anterior.')
  if(!r.active&&last)r.gap=p.k-last.b.k
@@ -597,6 +658,7 @@ function render(page='home'){
  if(!p.file)p.t=stamp
  if(finish){
   if(r.editedAt)r.editedAt=Math.max(Date.now(),r.editedAt+1)
+  r.visits=visitFlags(places(r))
   const delivered=new Set(places(r).map(clientNameKey))
   data.excludedClients=data.excludedClients?.filter(key=>!delivered.has(key))
   r.active=false;r.deliveries=count(r);r.route=places(r).join('\n');anchor=r.b.t;h.unshift(r);data.current=draft()

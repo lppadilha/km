@@ -193,6 +193,7 @@ const driveBackup=(()=>{
  async function decode(r){
   const invalid=()=>problem('Backup inválido. Nenhum registro foi importado.')
   if(!r?.a||!r.b||typeof r.route!=='string')throw invalid()
+  if(r.visits!=null&&(!Array.isArray(r.visits)||r.visits.length!==places(r).length||r.visits.some(v=>typeof v!=='boolean')))throw invalid()
   if(r.initialStops&&(!Array.isArray(r.initialStops)||r.initialStops.some(s=>typeof s!=='string')))throw invalid()
   if(r.gap!=null&&!Number.isFinite(r.gap))throw invalid()
   if(r.originalKm!=null&&!/^\d{1,7}$/.test(r.originalKm)||r.editedAt!=null&&!Number.isSafeInteger(r.editedAt))throw invalid()

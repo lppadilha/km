@@ -15,7 +15,7 @@ public final class StoreFence extends BroadcastReceiver {
         return PendingIntent.getBroadcast(c,81,new Intent(c,StoreFence.class).setAction("store"),
             PendingIntent.FLAG_UPDATE_CURRENT|(Build.VERSION.SDK_INT>=31?PendingIntent.FLAG_MUTABLE:0));
     }
-    private static boolean permitted(Context c){
+    static boolean permitted(Context c){
         return c.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)==android.content.pm.PackageManager.PERMISSION_GRANTED &&
             (Build.VERSION.SDK_INT<29 || c.checkSelfPermission(android.Manifest.permission.ACCESS_BACKGROUND_LOCATION)==android.content.pm.PackageManager.PERMISSION_GRANTED)
             && RouteAlarm.allowed(c);
@@ -37,7 +37,7 @@ public final class StoreFence extends BroadcastReceiver {
         boolean same=id.equals(p.getString("id",""));
         boolean previous=p.getBoolean("registered",false)||p.getBoolean("pending",false);
         if(!same){
-            p.edit().clear().putString("id",id).putString("args",start>0?args.toString():"{}").apply();
+            p.edit().clear().putBoolean("optedIn",start>0).putString("id",id).putString("args",start>0?args.toString():"{}").apply();
             RouteAlarm.manager(c).cancel(81);
         }
         boolean registered=p.getBoolean("registered",false);
@@ -62,6 +62,10 @@ public final class StoreFence extends BroadcastReceiver {
     }
     static synchronized void restore(Context c){
         SharedPreferences p=prefs(c);
+        if(!p.getBoolean("optedIn",false)){
+            try{update(c,new JSONObject().put("start",0));}catch(Exception ignored){}
+            return;
+        }
         if(p.getString("id","").isEmpty())return;
         p.edit().putBoolean("registered",false).apply();
         try{update(c,new JSONObject(p.getString("args","{}")));}catch(Exception ignored){}

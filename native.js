@@ -181,6 +181,29 @@ const androidDiary=(()=>{
   })
   return copy
  }
+ let lastFences,clientSequence=0
+ async function syncClients(diary,force=false){
+  if(!diary||diary.testMode||!(major>1||minor>=6))return
+  const clients=localStorage.clientAlerts==='1'?deliveryPins(diary):[]
+  const start=clients.length?diary.current.a.t:0
+  const args={start,clients:clients.slice(0,99)} // reserve one slot for the store
+  const key=JSON.stringify(args)
+  if(!force&&key===lastFences)return
+  const changed=lastFences!==key
+  lastFences=key
+  const seq=++clientSequence
+  try{
+   const result=await call('clientFences',args,20000)
+   if(seq!==clientSequence)return
+   if(result==='permissions')notice('Autorize localização precisa o tempo todo e notificações para avisos de chegada.')
+   else if(result==='off')notice('Ative a localização para receber os avisos de chegada.')
+   else if(result==='active'&&changed)notice(clients.length>99?'Limite de 99 cercas de clientes atingido.':clients.length===1?'1 cerca de cliente ativa · 50 m':clients.length+' cercas de clientes ativas · 50 m')
+  }catch{
+   if(seq!==clientSequence)return
+   lastFences=undefined
+   notice('Não foi possível confirmar as cercas dos clientes. Reabra o app.')
+  }
+ }
  function saved(diary){
   if(diary.testMode||!apk||!diary.nativeRevision)return
   latest=diary
@@ -188,6 +211,7 @@ const androidDiary=(()=>{
   if(ready){
    const active=diary.current.active?diary.current.a.t:0
    if(active!==saved.active)storeFence.route(active,call,major>1||minor>=5)
+   syncClients(diary)
    if(running&&active!==saved.active){read('reminders').then(o=>alarm(diary,o)).catch(()=>{})}
    saved.active=active
    flush()
@@ -270,7 +294,7 @@ const androidDiary=(()=>{
   }finally{call('discard').catch(()=>{})}
  }
  document.addEventListener('visibilitychange',()=>{
-  if(!document.hidden&&ready){storeFence.sync();scheduled='';dirty=true;flush()}
+  if(!document.hidden&&ready){syncClients(latest,true);storeFence.sync();scheduled='';dirty=true;flush()}
  })
  async function exportSheet(buffer,name){
   const bytes=new Uint8Array(buffer)
@@ -280,5 +304,5 @@ const androidDiary=(()=>{
   }
   await call('sheetSave',{name},180000)
  }
- return {exportSheet,resolvePin:link=>call('resolvePin',{link},20000),boot,stamp,freezeEntry,saved,changed,showAllowed,authorize,camera,tick,get ready(){return ready},get linked(){return !!port}}
+ return {refreshClientAlerts(){if(ready)syncClients(latest,true)},exportSheet,resolvePin:link=>call('resolvePin',{link},20000),boot,stamp,freezeEntry,saved,changed,showAllowed,authorize,camera,tick,get ready(){return ready},get linked(){return !!port}}
 })()

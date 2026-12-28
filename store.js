@@ -1,6 +1,40 @@
+async function resolveMapPin(value){
+   try{
+    if(location.hostname==='appassets.androidplatform.net'){
+     value=storeLocation(await androidDiary.resolvePin(value.short))
+     if(value?.short)value=null
+    }else{
+     const response=await fetch('/api/store-pin',{method:'POST',headers:{'Content-Type':'application/json','X-Store-Pin':'1'},body:JSON.stringify({link:value.short})})
+     value=response.ok?await response.json():null
+    }
+   }catch{value=null}
+ return value
+}
+let leafletReady
+function loadLeaflet(){
+ if(typeof L!=='undefined')return Promise.resolve()
+ return leafletReady??=new Promise((resolve,reject)=>{
+  const script=document.createElement('script')
+  script.src='leaflet.js'
+  script.onload=()=>resolve()
+  script.onerror=()=>{script.remove();leafletReady=null;reject()}
+  document.head.append(script)
+ })
+}
+function locationMap(box,hint){
+ let map
+   map=L.map(box,{attributionControl:false,scrollWheelZoom:false,maxZoom:20}).setView([-14,-51],3)
+   L.control.attribution({prefix:false}).addTo(map)
+   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxNativeZoom:19,maxZoom:20,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(map)
+    .on('tileerror',()=>hint.textContent='Mapa indisponível. Confira sua conexão.')
+ return map
+}
+function locationMarker(map,selected,title){
+return L.marker(selected,{draggable:true,title:title,icon:L.divIcon({html:'<div class="storePin"></div>',className:'',iconSize:[28,34],iconAnchor:[14,34]})}).addTo(map)
+}
 const storeFence=(()=>{
  const el=id=>document.getElementById(id)
- const toggle=el('storeEnabled'),options=el('storeOptions'),coords=el('storeCoords')
+ const toggle=el('storeEnabled'),editor=el('storeEditor'),coords=el('storeCoords')
  const hint=el('storeHint'),state=el('storeState'),save=el('storeSave'),box=el('storeMap')
  const permissions=el('storePermissions')
  function valid(p){
@@ -37,15 +71,26 @@ const storeFence=(()=>{
   }
  }
  showRadius()
- toggle.checked=localStorage.storeEnabled==='1'
+ toggle.checked=localStorage.returnAlerts==='1'
+ const clientAlerts=el('clientAlerts')
+ clientAlerts.checked=localStorage.clientAlerts==='1'
+ clientAlerts.onchange=()=>{
+  localStorage.clientAlerts=clientAlerts.checked?'1':'0'
+  androidDiary.refreshClientAlerts()
+  sync()
+ }
  async function sync(){
   const n=++sequence
-  if(!send){state.textContent='Prévia do mapa. O aviso requer o APK 1.5 ou superior conectado ao diário.';return}
+  const enabled=toggle.checked||clientAlerts.checked
+  state.hidden=!enabled
+  permissions.hidden=!enabled||!send
+  el('storePermissionHelp').hidden=permissions.hidden
+  if(!send){state.textContent='Os avisos de chegada funcionam no aplicativo Android.';return}
   const active=toggle.checked&&point?start:0
   try{
    const result=await send('fence',{start:active,lat:point?.lat,lng:point?.lng,radius:point?.radius??150})
    if(n!==sequence)return
-   state.textContent=({idle:'Cerca desligada. Só será usada com uma rota aberta.',active:'Cerca ativa nesta rota.',permissions:'Autorize localização precisa o tempo todo e notificações nas permissões do app.',off:'Ative a localização do aparelho para receber o aviso.',done:'Retorno já avisado nesta rota.'})[result]||'Não foi possível confirmar a cerca no Android.'
+   state.textContent=!toggle.checked?'':!point?'Salve um ponto em Localização da loja para ativar o retorno.':({idle:'Cerca desligada. Só será usada com uma rota aberta.',active:'Cerca ativa nesta rota.',permissions:'Autorize localização precisa o tempo todo e notificações nas permissões do app.',off:'Ative a localização do aparelho para receber o aviso.',done:'Retorno já avisado nesta rota.'})[result]||'Não foi possível confirmar a cerca no Android.'
   }catch{if(n===sequence)state.textContent='Sem confirmação do Android. Reabra o app para sincronizar.'}
  }
  permissions.onclick=()=>send('locationSettings').catch(()=>state.textContent='Abra as permissões do app no Android.')
@@ -69,7 +114,7 @@ const storeFence=(()=>{
   if(!map)return
   if(!pin){
    circle=L.circle(selected,{radius:+radius.value,color:'#3973e8',weight:2,fillOpacity:.11,interactive:false}).addTo(map)
-   pin=L.marker(selected,{draggable:true,title:'Entrada da loja',icon:L.divIcon({html:'<div class="storePin"></div>',className:'',iconSize:[28,34],iconAnchor:[14,34]})}).addTo(map)
+   pin=locationMarker(map,selected,'Entrada da loja')
    pin.on('drag',()=>circle.setLatLng(pin.getLatLng()))
    pin.on('dragend',()=>choose(pin.getLatLng(),false))
   }
@@ -84,15 +129,7 @@ const storeFence=(()=>{
   let value=storeLocation(coords.value)
   if(value?.short){
    hint.textContent='Abrindo link do Google Maps…'
-   try{
-    if(location.hostname==='appassets.androidplatform.net'){
-     value=storeLocation(await androidDiary.resolvePin(value.short))
-     if(value?.short)value=null
-    }else{
-     const response=await fetch('/api/store-pin',{method:'POST',headers:{'Content-Type':'application/json','X-Store-Pin':'1'},body:JSON.stringify({link:value.short})})
-     value=response.ok?await response.json():null
-    }
-   }catch{value=null}
+   value=await resolveMapPin(value)
    if(id!==revision)return
   }
   if(value){
@@ -103,31 +140,22 @@ const storeFence=(()=>{
   else hint.textContent='Cole latitude e longitude ou um link de pin do Google Maps. Se o link não abrir, copie as coordenadas.'
  }
  let loading=false
- function loadMap(){
+ async function loadMap(){
   if(loading)return
   loading=true
-  const script=document.createElement('script')
-  script.src='leaflet.js'
-  script.onload=()=>{loading=false;if(el('preferences').open)display()}
-  script.onerror=()=>{
-   script.remove()
-   loading=false
-   hint.textContent='Mapa indisponível. Confira sua conexão.'
-  }
-  document.head.append(script)
+  try{await loadLeaflet()}
+  catch{hint.textContent='Mapa indisponível. Confira sua conexão.';return}
+  finally{loading=false}
+  if(el('preferences').open)display()
  }
  function display(){
-  options.hidden=!toggle.checked
-  if(options.hidden)return
+  if(!editor.open)return
   if(typeof L==='undefined'){
    if(el('preferences').open)loadMap()
    return
   }
   if(!map){
-   map=L.map(box,{attributionControl:false,scrollWheelZoom:false,maxZoom:20}).setView([-14,-51],3)
-   L.control.attribution({prefix:false}).addTo(map)
-   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxNativeZoom:19,maxZoom:20,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(map)
-    .on('tileerror',()=>hint.textContent='Mapa indisponível. Confira sua conexão.')
+   map=locationMap(box,hint)
    map.on('click',e=>choose(e.latlng,false))
    if(selected)choose(selected)
    else if(point&&coords.value.trim()===format(point)){choose(point);dirty=false;refreshSave();hint.textContent='Localização salva. Arraste o pin para ajustar.'}
@@ -136,8 +164,7 @@ const storeFence=(()=>{
   requestAnimationFrame(()=>map.invalidateSize())
  }
  toggle.onchange=()=>{
-  localStorage.storeEnabled=toggle.checked?'1':'0'
-  display()
+  localStorage.returnAlerts=toggle.checked?'1':'0'
   sync()
  }
  save.onclick=()=>{
@@ -148,12 +175,12 @@ const storeFence=(()=>{
   hint.textContent='Localização salva com raio de '+point.radius+' m.'
   sync()
  }
- options.hidden=!toggle.checked
+ editor.ontoggle=display
  new MutationObserver(()=>{if(el('preferences').open)display()}).observe(el('preferences'),{attributes:true,attributeFilter:['open']})
  sync()
  return {sync,lock(value){locked=value;refreshSave()},route(value,call,supported){
   start=value
-  if(supported){send=call;permissions.hidden=false;el('storePermissionHelp').hidden=false}
+  if(supported)send=call
   sync()
  }}
 })()

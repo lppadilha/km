@@ -69,6 +69,7 @@ final class NativeApi {
         }catch(JSONException ignored){}
     }
     private Object execute(String op,JSONObject m)throws Exception{
+        if(op.equals("clientFences"))return ClientFence.update(main,m,false);
         if(op.equals("fence"))return StoreFence.update(main,m);
         if(op.equals("alarm")){
             RouteAlarm.set(main,m);
