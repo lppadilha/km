@@ -25,15 +25,23 @@ const androidDiary=(()=>{
  }
  let connected
  const connection=new Promise(resolve=>connected=resolve)
- window.addEventListener('message',e=>{
-  if(!apk||e.origin!==location.origin||e.data!=='fiorino-native-v1'||!e.ports[0])return
+ let stage='O Chrome não entregou o canal do aplicativo.'
+ function adopt(candidate){
+  if(!apk){candidate.close();return}
   port?.close()
-  port=e.ports[0]
+  port=candidate
   port.onmessage=event=>{
    try{const msg=JSON.parse(event.data);pending.get(msg.id)?.(msg)}catch{}
   }
   connected()
+  if(!ready)status('Android conectado. Lendo o diário…')
   if(booted&&!ready)initialize()
+ }
+ nativeLink.listen(adopt,message=>{
+  if(!port){
+   stage=message
+   if(booted)status(stage+' Reabra pelo ícone do aplicativo.')
+  }
  })
  function read(key){
   return new Promise((resolve,reject)=>{
@@ -208,14 +216,14 @@ const androidDiary=(()=>{
    ready=true
    showAllowed()
    saved(local)
-  }catch{status('Banco Android indisponível. Cópia do navegador preservada.')}
+  }catch{status('Android conectado. Não foi possível ler o banco. Cópia do navegador preservada.')}
   finally{initializing=false}
  }
  async function boot(){
   if(!apk)return
   await Promise.race([connection,delay(2200)])
   if(port)await initialize()
-  else status('Sem conexão com o Android. Dados mantidos no navegador. Reabra com internet.')
+  else status(stage+' Dados mantidos no navegador. Reabra pelo ícone do aplicativo.')
   booted=true
  }
  el('vibrate').checked=localStorage.getItem('haptics')!=='0'
@@ -234,6 +242,7 @@ const androidDiary=(()=>{
   changed()
  }
  async function authorize(test=false){
+  if(!port){status(stage+' Abra o APK pelo ícone e toque em Sincronizar.');return}
   try{
    await call(test?'test':'authorize',{},60000)
    allowed=true
@@ -241,7 +250,7 @@ const androidDiary=(()=>{
    if(latest)await alarm(latest,await read('reminders'))
    if(test)status('Notificação de teste enviada.')
   }catch(e){
-   status(e.message==='denied'?'Permita notificações nas configurações do Android.':'Sem resposta do Android. Reabra o aplicativo.')
+   status(e.message==='denied'?'Permita notificações nas configurações do Android.':e.message==='busy'?'Aguarde o fechamento da câmera ou da tela de permissões.':'Android conectado, mas o pedido de notificação não foi confirmado.')
   }
   showAllowed()
  }
