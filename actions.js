@@ -66,9 +66,8 @@ function refreshTrash(){
  <button type="button" onclick="changeRoute(${i},'restore')">Restaurar</button></div>`).join('')||'<div><small>A lixeira está vazia.</small></div>'
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&data)refreshTrash()})
-document.getElementById('trashSettings').addEventListener('toggle',e=>{if(e.target.open)refreshTrash()})
 function routeWarning(message){
- if(prefs.open){$('#trashFeedback').textContent=message;return}
+ if(prefsPage.open){$('#trashFeedback').textContent=message;return}
  notice(message)
 }
 function summaryTrash(r){return km(r.b.k-r.a.k)+' · '+deliveries(count(r))}
@@ -117,7 +116,7 @@ async function changeRoute(index,action){
  if(!await save(next)){lock(false);return}
  data=next
  refreshTrash()
- if(restore&&prefs.open)prefs.close()
+ if(restore)closePreferences()
  if(restore&&!item.active)anchor=item.b.t
  render(undo||cancel||restore&&item.active?'home':'history')
  window.syncDrive?.()
@@ -132,7 +131,7 @@ async function checkReminder(){
  const due=reminderSwitch.checked?routeDeadline(r,Date.now(),reminderTimes):0
  banner.hidden=!due
  if(due)banner.textContent='⚠ Rota aberta desde '+date(r.a)+'. Já voltou? Registre o retorno.'
- if(androidDiary.ready||data.testMode||checkingReminder||!reminderSwitch.checked||!navigator.serviceWorker||window.Notification?.permission!=='granted'||prefs.open)return
+ if(androidDiary.ready||data.testMode||checkingReminder||!reminderSwitch.checked||!navigator.serviceWorker||window.Notification?.permission!=='granted'||prefs.open||prefsPage.open)return
  checkingReminder=true
  try{
   const reg=await navigator.serviceWorker.getRegistration()
@@ -207,3 +206,4 @@ reminderSwitch.onchange=async()=>{
  }catch{}finally{checkReminder()}
 }
 prefs.addEventListener('close',checkReminder)
+prefsPage.addEventListener('close',checkReminder)

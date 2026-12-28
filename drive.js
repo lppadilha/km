@@ -64,6 +64,7 @@ const driveBackup=(()=>{
   await new Promise((resolve,reject)=>gapi.load('picker',{callback:resolve,onerror:reject,timeout:20000,ontimeout:reject}))
   const p=google.picker
   const view=new p.DocsView(p.ViewId.FOLDERS).setIncludeFolders(true).setSelectFolderEnabled(true).setMimeTypes('application/vnd.google-apps.folder')
+  const returnTop=pageOrigin?prefsTop:null
   const picker=await new Promise(resolve=>{
    const ui=new p.PickerBuilder().setTitle('Escolha a pasta do Diário da Fiorino').setLocale('pt-BR').setAppId(appId)
     .setDeveloperKey(key).setOAuthToken(token).addView(view).setCallback(event=>{
@@ -71,11 +72,15 @@ const driveBackup=(()=>{
      if(event.action===p.Action.CANCEL)resolve(null)
     }).build()
    document.documentElement.classList.add('picking')
-   prefs.close()
+   closePreferences()
    ui.setVisible(true)
   })
   document.documentElement.classList.remove('picking')
-  prefs.showModal()
+  if(returnTop!==null){
+   prefs.showModal()
+   prefs.scrollTop=returnTop
+  }
+  openPrefsPage('drivePanel')
   return picker
  }
  async function files(token,folder){
@@ -270,13 +275,13 @@ const driveBackup=(()=>{
    if(data.testMode)return show('Saia do modo teste para usar o Drive.')
    working=true
    const block=e=>e.preventDefault()
-   prefs.addEventListener('cancel',block)
-   prefs.inert=true
+   prefsPage.addEventListener('cancel',block)
+   prefsPage.inert=true
    show('Conectando ao Drive…')
    try{await fn()}catch(e){failure(e)}
    finally{
-    prefs.inert=false
-    prefs.removeEventListener('cancel',block)
+    prefsPage.inert=false
+    prefsPage.removeEventListener('cancel',block)
     working=false
     if(again){again=false;sync()}
    }
@@ -307,7 +312,7 @@ const driveBackup=(()=>{
   history.replaceState(null,'',location.pathname)
   const pending=localStorage.getItem('driveLoginPending')
   localStorage.removeItem('driveLoginPending')
-  prefs.showModal()
+  openPrefsPage('drivePanel')
   if(result!=='ok'||!pending)return show('Login cancelado ou não autorizado.')
   working=true
   show('Confirmando a conexão com o Drive…','sending')

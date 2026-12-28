@@ -146,12 +146,12 @@ const storeFence=(()=>{
   try{await loadLeaflet()}
   catch{hint.textContent='Mapa indisponível. Confira sua conexão.';return}
   finally{loading=false}
-  if(el('preferences').open)display()
+  if(el('prefsPage').open)display()
  }
  function display(){
-  if(!editor.open)return
+  if(editor.hidden)return
   if(typeof L==='undefined'){
-   if(el('preferences').open)loadMap()
+   if(el('prefsPage').open)loadMap()
    return
   }
   if(!map){
@@ -175,8 +175,7 @@ const storeFence=(()=>{
   hint.textContent='Localização salva com raio de '+point.radius+' m.'
   sync()
  }
- editor.ontoggle=display
- new MutationObserver(()=>{if(el('preferences').open)display()}).observe(el('preferences'),{attributes:true,attributeFilter:['open']})
+ new MutationObserver(()=>{if(el('prefsPage').open)display()}).observe(el('prefsPage'),{attributes:true,attributeFilter:['open']})
  sync()
  return {sync,lock(value){locked=value;refreshSave()},route(value,call,supported){
   start=value

@@ -294,20 +294,30 @@ body,button,label,svg,select{-webkit-user-select:none;user-select:none;-webkit-t
 input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 #settings{position:relative}
 #settings.pending:after{content:"";position:absolute;right:-2px;top:-3px;width:10px;height:10px;background:#ef4444;border:2px solid var(--card);border-radius:50%}
-#preferences{width:min(400px,92vw);padding:20px;color:var(--text)}
+#preferences,#prefsPage{width:min(400px,92vw);padding:20px;color:var(--text)}
+#prefsPage[open]{display:flex;flex-direction:column;overflow:hidden}
+#prefsPage .prefs-heading{flex:none;padding-bottom:12px;border-bottom:1px solid var(--line)}
+#prefsBody{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px 2px 2px}
+#prefsBody>[hidden],#backPrefs[hidden]{display:none}
+#prefsBody :is(#drivePanel,#androidInstall,#storeOptions,.alert-options){border:0;margin:0;padding:0;box-shadow:none}
+#prefsBody .setting:first-child{border-top:0;padding-top:0}
+#prefsBody #storeOptions{background:transparent}
+#prefsBody #trashHelp{margin-top:0}
+#prefsBody #trashList:has(>div:only-child>small:only-child) div{justify-content:center;padding-block:26px}
+#prefsPageTitle{font-size:clamp(16px,4.7vw,20px);line-height:1.25}
 #preferences .line{padding-bottom:12px}
-#preferences #closePrefs{width:36px;color:var(--muted)}
-#preferences small{font-size:13px;line-height:1.45;letter-spacing:normal}
+#closePrefs,#closePage{width:36px;color:var(--muted);flex:none}
+#preferences small,#prefsPage small{font-size:13px;line-height:1.45;letter-spacing:normal}
 .prefs-heading{flex-wrap:nowrap;gap:6px}
-#prefsTitle{flex:1}
-#backPrefs[hidden],#developerPrefs[hidden],#mainPrefs[hidden]{display:none}
-#backPrefs{color:var(--muted);width:32px}
+#prefsTitle,#prefsPageTitle{flex:1}
+#backPrefs{color:var(--muted);width:32px;flex:none}
 .prefs-section{font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:14px 0 4px;font-weight:600}
 .prefs-section:first-child{margin-top:4px}
 #mainPrefs>.setting{padding:14px 0}
 #mainPrefs>.prefs-section+*{border-top:none}
-#developerOpen{width:100%;background:none;box-shadow:none;border:0;padding:16px 0;font-size:16px;font-weight:550;justify-content:space-between}
-#developerOpen svg{margin-right:3px;color:var(--muted)}
+.prefs-link{width:100%;background:none;box-shadow:none;border:0;border-radius:0;border-top:1px solid var(--line);padding:16px 0;font-size:16px;font-weight:550;text-align:left;justify-content:space-between}
+.prefs-link::after{content:'';flex:none;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);margin-right:8px}
+body:has(#drivePanel[hidden]) #drivePanelOpen,body:has(#androidInstall[hidden]) #androidInstallOpen{display:none}
 .setting{justify-content:space-between;cursor:pointer;padding:18px 0;border-top:1px solid var(--line);font-size:16px;font-weight:550;gap:20px}
 .setting small{display:block;font-weight:400;letter-spacing:0;margin-top:4px}
 .setting input[role=switch]{appearance:none;flex:0 0 46px;width:46px;height:26px;background:#98a2b3;border:0;border-radius:20px;padding:3px;margin:0;cursor:pointer}
@@ -499,7 +509,7 @@ dialog:not([id]) img{max-inline-size:100%;max-block-size:min(78dvh,calc(100dvh -
 }
 @media(max-width:420px){
  main{padding-inline:var(--screen-gap)}
- #preferences,#editClient{padding:var(--dialog-gap)}
+ #preferences,#prefsPage,#editClient{padding:var(--dialog-gap)}
  #reminderOptions label{flex-wrap:wrap}
  #reminderOptions input[type=time]{flex:1 0 108px}
  .edit-points{grid-template-columns:1fr}
@@ -558,11 +568,6 @@ dialog:not([id]) img{max-inline-size:100%;max-block-size:min(78dvh,calc(100dvh -
 #visitFilter[aria-pressed=true],.client-row.visit-stop i{color:#b54708;background:#fff3e2;border-color:currentColor}
 .dark #visitFilter[aria-pressed=true],.dark .client-row.visit-stop i{color:#ffb463;background:#482b16}
 
-.prefs-group{border-top:1px solid var(--line)}
-.prefs-group>summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;font-size:16px;font-weight:550;padding:18px 0;list-style:none}
-.prefs-group>summary::-webkit-details-marker{display:none}
-.prefs-group>summary:after{content:'';width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin-right:8px}
-.prefs-group[open]>summary:after{transform:rotate(225deg)}
 .alert-options{padding:0 12px;margin-bottom:14px;border:1px solid var(--line);border-radius:12px}
 .alert-options>.setting:first-child{border:0}
 .alert-options>small:not([hidden]):not(:empty){display:block;margin-bottom:12px}

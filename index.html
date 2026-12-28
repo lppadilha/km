@@ -4,13 +4,12 @@
 <link rel="manifest" href="app.webmanifest"><link rel="icon" href="192.png"><link rel="apple-touch-icon" href="192.png"><link rel="stylesheet" href="leaflet.css"><link rel="stylesheet" href="style.css">
 <body>
 <aside class="sidebar"><div id="logo"></div><small>MENU</small><nav aria-label="Navegação"></nav></aside>
-<header><div id="mobile"></div><strong id="heading">Painel</strong><small id="status">Preparando…</small><button id="cloud" class="plain" title="Backup no Drive" aria-label="Backup no Drive" onclick="prefs.showModal();document.getElementById('drivePanel').scrollIntoView({block:'nearest'})"><svg width="26" height="26" viewBox="-2 -2 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 19a5 5 0 0 1-1-9.9A7 7 0 0 1 18.5 8 5.5 5.5 0 0 1 18 19Z"/><path id="cloudMark"/></svg></button><button id="settings" title="Configurações" aria-label="Configurações" disabled><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M10 2h4l.6 2.7 2 .99 2.6-.9 2 3.46-2.05 1.86v3.78l2.05 1.86-2 3.46-2.6-.9-2 .99L14 22h-4l-.6-2.7-2-.99-2.6.9-2-3.46 2.05-1.86v-3.78L2.8 8.25l2-3.46 2.6.9 2-.99Z"/><circle cx="12" cy="12" r="3.3"/></svg></button></header>
+<header><div id="mobile"></div><strong id="heading">Painel</strong><small id="status">Preparando…</small><button id="cloud" class="plain" title="Backup no Drive" aria-label="Backup no Drive" onclick="openPrefsPage('drivePanel')"><svg width="26" height="26" viewBox="-2 -2 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 19a5 5 0 0 1-1-9.9A7 7 0 0 1 18.5 8 5.5 5.5 0 0 1 18 19Z"/><path id="cloudMark"/></svg></button><button id="settings" title="Configurações" aria-label="Configurações" disabled><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M10 2h4l.6 2.7 2 .99 2.6-.9 2 3.46-2.05 1.86v3.78l2.05 1.86-2 3.46-2.6-.9-2 .99L14 22h-4l-.6-2.7-2-.99-2.6.9-2-3.46 2.05-1.86v-3.78L2.8 8.25l2-3.46 2.6.9 2-.99Z"/><circle cx="12" cy="12" r="3.3"/></svg></button></header>
 <div id="testBanner" hidden>Modo teste · Dados fictícios<button id="exitTest">Sair do teste</button></div>
 <div id="lateRoute" class="route-warning" role="status" hidden></div><main id="app"><div class="diary-loading" role="progressbar" aria-label="Abrindo diário"></div></main>
 <dialog><form method="dialog"><button>Fechar</button></form><img alt="Foto ampliada do painel"></dialog>
 <dialog id="preferences" aria-labelledby="prefsTitle">
 <div class="line prefs-heading">
-<button id="backPrefs" class="plain" aria-label="Voltar às configurações" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
 <h2 id="prefsTitle">Configurações</h2><button class="plain" aria-label="Fechar configurações" id="closePrefs">✕</button></div>
 <div id="mainPrefs">
 <h3 class="prefs-section">Preferências</h3>
@@ -18,8 +17,21 @@
 <label class="setting"><span>Vibração<small>Ao ajustar o hodômetro e o combustível.</small></span><input role="switch" type="checkbox" id="vibrate"></label>
 <h3 class="prefs-section">Rotas</h3>
 <label class="setting"><span>Exigir foto do painel<small>Mostrar a câmera e exigir uma foto na saída e outra no retorno.</small></span><input role="switch" type="checkbox" id="requirePhoto"></label>
-<details class="prefs-group" id="notifications">
-<summary>Notificações</summary>
+<button class="prefs-link" type="button" id="notificationsOpen" data-page="notifications" aria-haspopup="dialog" aria-controls="prefsPage"><span>Notificações</span></button>
+<button class="prefs-link" type="button" id="storeEditorOpen" data-page="storeEditor" aria-haspopup="dialog" aria-controls="prefsPage"><span>Localização da loja</span></button>
+<h3 class="prefs-section">Dados</h3>
+<button class="prefs-link" type="button" id="trashSettingsOpen" data-page="trashSettings" aria-haspopup="dialog" aria-controls="prefsPage"><span>Lixeira</span><span id="trashCount">0</span></button>
+<button class="prefs-link" type="button" id="drivePanelOpen" data-page="drivePanel" aria-haspopup="dialog" aria-controls="prefsPage"><span>Backup no Google Drive</span></button>
+<h3 class="prefs-section">Sistema</h3>
+<button class="prefs-link" type="button" id="developerOpen" data-page="developerPrefs" aria-haspopup="dialog" aria-controls="prefsPage"><span>Desenvolvedor</span></button>
+<button class="prefs-link" type="button" id="androidInstallOpen" data-page="androidInstall" aria-haspopup="dialog" aria-controls="prefsPage"><span>Aplicativo Android</span></button>
+</div>
+<button class="primary" id="donePrefs">Concluir</button>
+</dialog>
+<dialog id="prefsPage" aria-labelledby="prefsPageTitle">
+<div class="line prefs-heading"><button id="backPrefs" class="plain" aria-label="Voltar às configurações"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button><h2 id="prefsPageTitle"></h2><button type="button" class="plain" id="closePage" aria-label="Fechar configurações">✕</button></div>
+<div id="prefsBody">
+<div id="notifications" hidden>
 <div class="alert-options">
 <label class="setting"><span>Chegada ao cliente<small>Avisar a 50 m de um destino com endereço salvo. Visitas sem entrega ficam de fora.</small></span><input id="clientAlerts" role="switch" type="checkbox"></label>
 <label class="setting"><span>Retorno à loja<small>Avisar ao voltar para a área definida em Localização da loja.</small></span><input id="storeEnabled" role="switch" type="checkbox"></label>
@@ -34,9 +46,8 @@
 <small id="reminderStatus" role="status"></small>
 </div>
 </div>
-</details>
-<details class="prefs-group" id="storeEditor">
-<summary>Localização da loja</summary>
+</div>
+<div id="storeEditor" hidden>
 <section id="storeOptions">
 <label for="storeCoords">Coordenadas ou link do Google Maps</label>
 <input id="storeCoords" type="text" autocomplete="off" spellcheck="false" placeholder="Cole o link ou -23.55052, -46.63331">
@@ -48,16 +59,14 @@
 <small id="storeHint" role="status"></small>
 <button id="storeSave" disabled>Salvar localização</button>
 </section>
-</details>
-<h3 class="prefs-section">Dados</h3>
-<details class="prefs-group" id="trashSettings">
-<summary>Lixeira <span id="trashCount">0</span></summary>
+</div>
+<div id="trashSettings" hidden>
 <small id="trashHelp">As rotas são excluídas definitivamente 7 dias após irem para a lixeira.</small>
 <small id="trashFeedback" role="status"></small>
 <div id="trashList"></div>
-</details>
+</div>
+<div id="drivePanelPage" hidden>
 <div id="drivePanel">
-<strong>Backup no Google Drive</strong>
 <small>Ao iniciar e finalizar rotas · sem dados de teste</small>
 <p id="driveFolder" hidden></p><small id="driveStatus" role="status"></small>
 <button id="driveLogin">Conectar Google Drive</button>
@@ -66,10 +75,9 @@
 <button id="driveRestore" hidden>Restaurar desta pasta</button>
 <button class="plain" id="driveLogout">Desconectar neste aparelho</button>
 </div></div>
-<h3 class="prefs-section">Sistema</h3>
-<button id="developerOpen" type="button" aria-controls="developerPrefs">Desenvolvedor<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+</div>
+<div id="androidInstallPage" hidden>
 <div id="androidInstall">
- <strong>Aplicativo Android</strong>
  <small id="apkVersion">Versão 1.6.2 · Android 9 ou superior</small>
  <a href="/Fiorino.apk" download="Fiorino.apk" id="apkDownload"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Baixar APK</a>
  <small>Abra o app com internet na primeira vez. Confira o histórico e a conexão com o Drive antes de remover o atalho antigo.</small>
@@ -84,7 +92,7 @@
 <div class="line"><button id="testNative">Testar notificação</button><button id="retryNative">Sincronizar</button></div>
 </div>
 </div>
-<button class="primary" id="donePrefs">Concluir</button>
+</div>
 </dialog>
 <dialog id="editClient" aria-labelledby="clientTitle"></dialog>
 <dialog id="calendar" aria-labelledby="calTitle"></dialog>

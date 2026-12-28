@@ -64,27 +64,47 @@ function openDiary(test,initial=false){
  }
 }
 const prefs=document.getElementById('preferences')
-const mainPrefs=document.getElementById('mainPrefs'),developerPrefs=document.getElementById('developerPrefs')
-const developerOpen=document.getElementById('developerOpen'),backPrefs=document.getElementById('backPrefs')
-let prefsTop=0
-function showDeveloper(open){
- if(open)prefsTop=prefs.scrollTop
- mainPrefs.hidden=open
- developerPrefs.hidden=backPrefs.hidden=!open
- document.getElementById('prefsTitle').textContent=open?'Desenvolvedor':'Configurações'
- if(prefs.open)(open?backPrefs:developerOpen).focus({preventScroll:true})
- prefs.scrollTop=open?0:prefsTop
+const prefsPage=document.getElementById('prefsPage')
+const backPrefs=document.getElementById('backPrefs')
+const pageButtons=[...prefs.querySelectorAll('[data-page]')]
+let pageOrigin,prefsTop=0
+function openPrefsPage(id){
+ const button=pageButtons.find(el=>el.dataset.page===id)
+ const target=document.getElementById(id+'Page')||document.getElementById(id)
+ if(!button||!target)return
+ pageOrigin=prefs.open?button:null
+ if(prefs.open){
+  prefsTop=prefs.scrollTop
+  prefs.close()
+ }
+ backPrefs.hidden=!pageOrigin
+ document.getElementById('prefsPageTitle').textContent=button.firstElementChild.textContent
+ for(const child of document.getElementById('prefsBody').children)child.hidden=child!==target
+ if(id==='trashSettings')refreshTrash()
+ if(!prefsPage.open)prefsPage.showModal()
+ document.getElementById('prefsBody').scrollTop=0
 }
-developerOpen.onclick=()=>showDeveloper(true)
-backPrefs.onclick=()=>showDeveloper(false)
-prefs.addEventListener('cancel',event=>{
- if(!developerPrefs.hidden){event.preventDefault();showDeveloper(false)}
+for(const button of pageButtons)button.onclick=()=>openPrefsPage(button.dataset.page)
+backPrefs.onclick=()=>prefsPage.close()
+function closePreferences(){
+ pageOrigin=null
+ if(prefsPage.open)prefsPage.close()
+ if(prefs.open)prefs.close()
+}
+document.getElementById('closePage').onclick=closePreferences
+prefsPage.addEventListener('close',()=>{
+ if(prefsPage.open)return
+ if(pageOrigin){
+  prefs.showModal()
+  prefs.scrollTop=prefsTop
+  pageOrigin.focus({preventScroll:true})
+ }
+ pageOrigin=null
 })
-prefs.addEventListener('close',()=>{if(!developerPrefs.hidden)showDeveloper(false)})
 document.getElementById('settings').onclick=()=>{refreshTrash();prefs.showModal()}
 document.getElementById('donePrefs').onclick=document.getElementById('closePrefs').onclick=()=>prefs.close()
 document.getElementById('testMode').onchange=e=>{
- prefs.close()
+ closePreferences()
  openDiary(e.target.checked)
 }
 document.getElementById('exitTest').onclick=()=>openDiary(false)
