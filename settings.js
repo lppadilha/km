@@ -49,7 +49,13 @@ function openDiary(test,initial=false){
   limit=15
   chartKey=null
   period='month'
-  render(initial&&sessionStorage.getItem('resumeForm')?'form':'home')
+  const returning=initial && launchParams.get('arrival')==='1' && value.current.active
+  render(returning||initial&&sessionStorage.getItem('resumeForm')?'form':'home')
+  if(initial&&launchParams.has('arrival')){
+   const url=new URL(location.href)
+   url.searchParams.delete('arrival')
+   history.replaceState(history.state,'',url)
+  }
   sessionStorage.removeItem('resumeForm')
   window.syncDrive?.()
   if(!initial)notice(test?'Modo teste ativado.':'Seus registros estão de volta.')
@@ -121,3 +127,4 @@ function watchUpdates(reg){
   else window.addEventListener('load',()=>refreshApp(),{once:true})
  }
 }
+

@@ -225,19 +225,23 @@ function routeDuration(r){
 }
 function save(snapshot=data){
  const tx=db.transaction('routes','readwrite')
- tx.objectStore('routes').put(snapshot,snapshot.testMode===true?'demo':'diary')
+ const entry=snapshot.testMode?snapshot:{...snapshot,nativeRevision:androidDiary.stamp()}
+ // A drag can change the draft again before IndexedDB acknowledges this write.
+ const staged=androidDiary.linked&&!entry.testMode?androidDiary.freezeEntry(entry):entry
+ tx.objectStore('routes').put(entry,snapshot.testMode===true?'demo':'diary')
  return new Promise(ok=>{
- tx.oncomplete=()=>ok(true)
+ tx.oncomplete=()=>{ok(true);androidDiary.saved(staged)}
  tx.onabort=()=>{alert('Falha ao salvar. Verifique o espaço no aparelho.');ok(false)}
  })
 }
 const req=indexedDB.open('fiorino',1)
 req.onupgradeneeded=()=>req.result.createObjectStore('routes')
 req.onerror=()=>app.textContent='Armazenamento indisponível. Use uma janela normal do navegador.'
-req.onsuccess=()=>{
+req.onsuccess=async()=>{
  db=req.result
+ await androidDiary.boot()
  loadReminders()
- openDiary(sessionStorage.getItem('testMode')==='1',true)
+ openDiary(launchParams.get('arrival')!=='1'&&sessionStorage.getItem('testMode')==='1',true)
 }
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{watchUpdates(reg);return navigator.serviceWorker.ready}).then(()=>{
  badge.textContent='✓ Pronto offline';badge.className='ready'
@@ -448,13 +452,14 @@ const requirePhoto=$('#requirePhoto')
 requirePhoto.checked=localStorage.getItem('requirePhoto')==='1'
 requirePhoto.onchange=()=>{
  localStorage.setItem('requirePhoto',requirePhoto.checked?'1':'0')
+ androidDiary.changed()
  if($('#record'))render('form')
 }
 function form(r,p,last){
  return `<form id="record" class="${r.active?'arrival':'departure'}">
  <div class="stage"><i>${icon(r.active?'return':'go')}</i><div><h1>${r.active?'Registrar retorno':'Registrar saída'}</h1><small>${r.active?'Saída com '+info(r.a):last?'Último retorno com '+info(last.b):'Início de uma nova rota'}</small></div><b>${r.active?'2 de 2':'1 de 2'}</b></div>
  <div class="formgrid"><section class="panel"><div id="photoPanel" ${requirePhoto.checked||p.file?'':'hidden'}><h2>${icon('camera')}Painel ${r.active?'na chegada':'na saída'}</h2><div id="picture">${photo(p)}</div>
- <div class="uploads" ${requirePhoto.checked?'':'hidden'}><button type="button" onclick="$('#camera').click()">${icon('camera')}Abrir câmera</button><input type="file" accept="image/*" capture="environment" id="camera" hidden>
+ <div class="uploads" ${requirePhoto.checked?'':'hidden'}><button type="button" id="openNativeCamera">${icon('camera')}Abrir câmera</button><input type="file" accept="image/*" capture="environment" id="camera" hidden>
  <button type="button" onclick="$('#file').click()">${icon('photo')}Escolher foto</button><input type="file" accept="image/*" id="file" hidden></div>
  <button type="button" class="plain" id="removePhoto" style="display:${p.file?'flex':'none'}">Remover foto</button>
  <small>${requirePhoto.checked?'Foto obrigatória. Vale o horário da seleção da foto.':'Foto já anexada. Remova para usar o horário do registro.'}</small></div>
@@ -474,7 +479,7 @@ function render(page='home'){
  lock(false)
  nav(page,r.active)
  checkReminder()
- app.innerHTML=(page==='clients'?clientsPage():page==='history'?report(true):page==='home'?home(r,h,last):page==='form'?form(r,p,last):detail(h[page]))+'<footer><small>Dados salvos só neste navegador. Exporte antes de limpar os dados do site.</small></footer>'
+ app.innerHTML=(page==='clients'?clientsPage():page==='history'?report(true):page==='home'?home(r,h,last):page==='form'?form(r,p,last):detail(h[page]))+'<footer><small>Dados locais. Mantenha o backup do Drive atualizado.</small></footer>'
  if(page==='clients')bindClients()
  if(page==='history'&&chartKey)inspectBar($('#historyChart .bucket[aria-pressed=true]'))
  scrollTo(0,0)
@@ -495,12 +500,15 @@ function render(page='home'){
  bindGrip('kmGrip',step=>{
   const value=Math.max(minKm,Math.min(9999999,Number(p.k||minKm)+step))
   if(!Number.isFinite(value))return
+  if(+p.k!==value)androidDiary.tick()
   $('#k').value=p.k=String(value)
   distance()
   save()
  })
  function setFuel(value){
-  p.bars=Math.max(0,Math.min(15,value))
+  const level=Math.max(0,Math.min(15,value))
+  if(p.bars!==level)androidDiary.tick()
+  p.bars=level
   delete p.f
   $('#gauge').innerHTML=gauge(p,(r.active?r.a:last?.b)?.bars)
   save()
@@ -525,8 +533,23 @@ function render(page='home'){
  $('#removePhoto').style.display=p.file?'flex':'none'
  lock(false)
  }
+ $('#openNativeCamera').onclick=async()=>{
+  if(!androidDiary.linked)return $('#camera').click()
+  const button=$('#openNativeCamera')
+  button.disabled=true
+  try{
+   const file=await androidDiary.camera()
+   if(button.isConnected && data.current===r)await attach(file)
+  }catch(error){
+   if(error.message!=='cancel')notice(error.message==='denied'?'Permita a câmera nas configurações do Android.':'Não foi possível abrir a câmera. Você pode escolher uma foto.')
+  }finally{button.disabled=false}
+ }
  for(const id of ['camera','file'])$('#'+id).onchange=async e=>{
- const file=e.target.files[0];if(!file)return
+  const file=e.target.files[0]
+  e.target.value=''
+  if(file)await attach(file)
+ }
+ async function attach(file){
  const t=Date.now(),old={...p}
  lock(true)
  try{
@@ -536,7 +559,7 @@ function render(page='home'){
  $('#picture').innerHTML=photo(p)
  $('#removePhoto').style.display=p.file?'flex':'none'
  }catch{alert('Não foi possível abrir a foto. Tente outra imagem.')}
- finally{e.target.value='';lock(false)}
+ finally{lock(false)}
  }
  $('#record').onsubmit=async e=>{
  e.preventDefault()

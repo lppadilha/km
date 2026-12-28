@@ -432,3 +432,8 @@ html.picking{overflow:hidden;overscroll-behavior:none}
 #reloadVersion[hidden]{display:none}
 #apkDownload:active{opacity:.75}
 #apkDownload[aria-disabled=true]{background:var(--soft);color:var(--muted);cursor:default;pointer-events:none}
+
+#nativePanel{border-top:1px solid var(--line);padding:16px 0}
+#nativePanel small{display:block;color:var(--muted);margin:6px 0 12px}
+#nativePanel .line{display:flex;flex-wrap:wrap;padding:0;gap:8px}
+#nativePanel button{flex:1 1 auto;padding:9px;font-size:14px}

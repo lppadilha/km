@@ -87,7 +87,7 @@ async function checkReminder(){
  const due=reminderSwitch.checked?routeDeadline(r,Date.now(),reminderTimes):0
  banner.hidden=!due
  if(due)banner.textContent='⚠ Rota aberta desde '+date(r.a)+'. Já voltou? Registre o retorno.'
- if(data.testMode||checkingReminder||!reminderSwitch.checked||!navigator.serviceWorker||window.Notification?.permission!=='granted'||prefs.open)return
+ if(androidDiary.ready||data.testMode||checkingReminder||!reminderSwitch.checked||!navigator.serviceWorker||window.Notification?.permission!=='granted'||prefs.open)return
  checkingReminder=true
  try{
   const reg=await navigator.serviceWorker.getRegistration()
@@ -109,6 +109,7 @@ function updateReminderOptions(){
  $('#reminderStatus').textContent=window.Notification?.permission==='granted'&&navigator.serviceWorker
   ?'Com o app fechado, o aviso pode atrasar até a próxima abertura.'
   :'Aviso somente no app. Permita notificações no navegador para receber no celular.'
+ androidDiary.showAllowed()
 }
 function loadReminders(){
  const read=db.transaction('routes').objectStore('routes').get('reminders')
@@ -135,12 +136,13 @@ function storeReminders(){
  const store=db.transaction('routes','readwrite').objectStore('routes')
  const req=store.get('reminders')
  req.onsuccess=()=>store.put({...req.result,enabled,times,second},'reminders')
- store.transaction.oncomplete=()=>checkReminder()
+ store.transaction.oncomplete=()=>{checkReminder();androidDiary.changed()}
  store.transaction.onabort=()=>{loadReminders();notice('Não foi possível salvar os horários.')}
 }
 for(const field of [firstReminder,secondReminder,secondEnabled])field.onchange=storeReminders
 reminderSwitch.onchange=async()=>{
  storeReminders()
+ if(androidDiary.linked){if(reminderSwitch.checked)await androidDiary.authorize();return}
  try{
   if(reminderSwitch.checked&&window.Notification?.permission==='default')await Notification.requestPermission()
   updateReminderOptions()

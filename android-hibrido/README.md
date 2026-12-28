@@ -5,11 +5,11 @@ Abra a pasta **android-hibrido** em File → Open no Android Studio. A raiz dess
 ## Estrutura
 
 - app/src/main/java/br/local/fiorino/hibrido/Main.java inicializa a sessão AndroidX Browser e abre o domínio verificado. Em navegadores sem suporte, o aplicativo usa uma aba de navegador.
-- app/src/main/AndroidManifest.xml define a atividade de entrada e as permissões. A versão 1.1.0 só solicita internet.
+- app/src/main/AndroidManifest.xml define a atividade de entrada e as permissões. A versão 1.4.0 usa internet, câmera, notificações, vibração e reagendamento após reinício.
 - app/src/main/res guarda o nome do aplicativo, domínio e ícones.
 - app/build.gradle define pacote, versões, variantes e assinatura.
 - gradlew e gradlew.bat executam o Gradle do projeto com verificação de integridade da distribuição.
-- A interface, o modo offline, o login no Drive e os dados do diário continuam no navegador por meio da Trusted Web Activity. As mudanças no site continuam pela Vercel. Uma função Android nova exige outra compilação. O código Java não acessa diretamente o IndexedDB do navegador.
+- A interface, o modo offline e o login no Drive continuam na Trusted Web Activity. O diário real também fica no Room do aplicativo. As mudanças no site continuam pela Vercel. Uma função Android nova exige outra compilação. O código Java não acessa diretamente o IndexedDB do navegador.
 
 ## Executar e assinar
 
@@ -35,3 +35,13 @@ Publique o APK assinado e atualize o número exibido no index.html e a versão d
 Abra com internet, confira histórico e Drive no mesmo perfil de navegador e, depois de pronto, teste a abertura offline. Uma troca de navegador ou perfil pode exigir reconectar o Drive e restaurar os registros.
 
 A versão anterior está na [branch de recuperação](https://github.com/lppadilha/km/tree/backup/antes-android-studio-715ed94). Para reverter o código Android sem desinstalar, gere outra release com versionCode maior e a mesma chave. A branch não contém a chave, credenciais nem dados pessoais do diário.
+
+## Integração Android 1.4.0
+
+O navegador precisa oferecer postMessage para Trusted Web Activity e validar a relação use_as_origin do domínio da Vercel. Abra o APK assinado com internet na primeira vez e confira o estado em Configurações → Diário no Android. O navegador comum mantém o IndexedDB. A versão debug tem identificador diferente e não está associada ao domínio de produção.
+
+O IndexedDB recebe primeiro cada alteração. O Room armazena uma revisão completa do diário, inclusive clientes, lixeira, rota atual e fotos divididas em blocos. O commit transacional confere a revisão e a quantidade de blocos de cada imagem. A revisão anterior permanece disponível em caso de falha. Ao abrir, a interface recupera o diário do Android quando o navegador está vazio ou atrasado. O modo teste não envia rotas para o banco nativo. O Drive continua separado.
+
+A câmera CameraX requer autorização durante o uso. Teste o aviso nativo e ative Notificar rota aberta. Os alarmes usam horários locais e podem atrasar. O encerramento da rota cancela o alarme. Sem comunicação com o Android, a interface mantém os dados locais até a próxima sincronização. Evite alternar entre versões do diário durante uma rota.
+
+Execute gradlew.bat :app:testDebugUnitTest para testar o banco e o alarme com Robolectric. Em aparelho físico, confira a câmera traseira, permissão negada, vibração, aviso com a tela bloqueada, ação de retorno e reinício do aparelho.

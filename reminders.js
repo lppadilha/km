@@ -24,7 +24,7 @@ async function notifyOpenRoute(reg){
    req.onerror=()=>reject(req.error)
   })
   const options=await read('reminders')
-  if(!options?.enabled)return
+  if(!options?.enabled||options.native)return
   const route=(await read('diary'))?.current
   const due=routeDeadline(route,Date.now(),options.times)
   if(!due)return

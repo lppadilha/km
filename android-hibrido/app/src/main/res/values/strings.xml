@@ -3,4 +3,6 @@
     <string name="no_browser">Instale ou atualize o Chrome para abrir o diário.</string>
     <string name="site_origin" translatable="false">https://km-one-teal.vercel.app</string>
     <string name="asset_statements" translatable="false">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://km-one-teal.vercel.app\"}}]</string>
+    <string name="capture_hint">Enquadre o painel da Fiorino</string>
+    <string name="shoot">Fotografar</string>
 </resources>

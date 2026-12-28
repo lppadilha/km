@@ -1,0 +1,266 @@
+// Android talks only to this verified origin. Keep IndexedDB as the offline journal.
+const androidDiary=(()=>{
+ const el=id=>document.getElementById(id)
+ const [major,minor]=(sessionStorage.installedVersion||'').split('.').map(Number)
+ const apk=sessionStorage.apkLaunch==='1' && (major>1||major===1&&minor>=4)
+ const pending=new Map(), hashes=new WeakMap()
+ let port,seq=0,base=0,ready=false,booted=false,running=false,dirty=false,latest,scheduled='',allowed=false
+ let clock=0
+ const delay=t=>new Promise(resolve=>setTimeout(resolve,t))
+ const panel=el('nativePanel')
+ panel.hidden=!apk
+ const status=text=>{el('nativeState').textContent=text}
+ function call(op,args={},timeout=12000){
+  return new Promise((resolve,reject)=>{
+   if(!port)return reject(Error('offline'))
+   const id=++seq
+   const timer=setTimeout(()=>{pending.delete(id);reject(Error('timeout'))},timeout)
+   pending.set(id,msg=>{
+    clearTimeout(timer)
+    pending.delete(id)
+    if(msg.error)reject(Error(msg.error));else resolve(msg.value)
+   })
+   port.postMessage(JSON.stringify({...args,op,id}))
+  })
+ }
+ let connected
+ const connection=new Promise(resolve=>connected=resolve)
+ window.addEventListener('message',e=>{
+  if(!apk||e.origin!==location.origin||e.data!=='fiorino-native-v1'||!e.ports[0])return
+  port?.close()
+  port=e.ports[0]
+  port.onmessage=event=>{
+   try{const msg=JSON.parse(event.data);pending.get(msg.id)?.(msg)}catch{}
+  }
+  connected()
+  if(booted&&!ready)initialize()
+ })
+ function read(key){
+  return new Promise((resolve,reject)=>{
+   const q=db.transaction('routes').objectStore('routes').get(key)
+   q.onsuccess=()=>resolve(q.result)
+   q.onerror=()=>reject(q.error)
+  })
+ }
+ function stamp(){
+  clock=Math.max(clock+1,Date.now())
+  return clock
+ }
+ function write(key,value){
+  return new Promise((resolve,reject)=>{
+   const tx=db.transaction('routes','readwrite')
+   tx.objectStore('routes').put(value,key)
+   tx.oncomplete=resolve
+   tx.onabort=()=>reject(tx.error)
+  })
+ }
+ function binary(text){return Uint8Array.from(atob(text),c=>c.charCodeAt(0))}
+ const size=49152
+ async function hash(blob){
+  if(!hashes.has(blob)){
+   const digest=await crypto.subtle.digest('SHA-256',await blob.arrayBuffer())
+   hashes.set(blob,Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join(''))
+  }
+  return hashes.get(blob)
+ }
+ const known=new Set()
+ async function upload(file,images){
+  const name=await hash(file),count=Math.ceil(file.size/size)
+  images[name]=count
+  if(known.has(name))return name
+  if(!await call('has',{name,count})){
+   for(let part=0;part<count;part++){
+    const bytes=new Uint8Array(await file.slice(part*size,(part+1)*size).arrayBuffer())
+    await call('put',{name,part,body:btoa(String.fromCharCode(...bytes))})
+   }
+  }
+  known.add(name)
+  return name
+ }
+ async function persist(diary,options){
+  const images={},files=[]
+  const copy=JSON.parse(JSON.stringify(diary,(k,v)=>{
+   if(!(v instanceof Blob))return v
+   return {photoIndex:files.push(v)-1,type:v.type}
+  }))
+  for(const r of [copy.current,...copy.history,...(copy.trash||[])]){
+   for(const p of [r.a,r.b])if(p?.file?.photoIndex!=null){
+    const file=files[p.file.photoIndex]
+    p.file={image:await upload(file,images),type:file.type}
+   }
+  }
+  const body=JSON.stringify({diary:copy,images,options,requirePhoto:requirePhoto.checked,vibrate:el('vibrate').checked})
+  const name='doc-'+crypto.randomUUID()
+  let count=0
+  for(let i=0;i<body.length;){
+   let end=Math.min(i+32000,body.length)
+   if(/[\uD800-\uDBFF]/.test(body[end-1]))end--
+   await call('put',{name,part:count++,body:body.slice(i,end)})
+   i=end
+  }
+  const revision=copy.nativeRevision
+  await call('commit',{name,count,base,revision})
+  base=revision
+  known.clear()
+  Object.keys(images).forEach(name=>known.add(name))
+ }
+ async function recover(head){
+  status('Recuperando o diário do Android…')
+  let raw=''
+  for(let part=0;part<head.count;part++)raw+=await call('read',{name:head.name,part})
+  const {diary,images,options,requirePhoto:required,vibrate}=JSON.parse(raw)
+  if(!diary.current || !Array.isArray(diary.history) || diary.nativeRevision!==head.revision)throw Error('invalid')
+  for(const r of [diary.current,...diary.history,...(diary.trash||[])]){
+   for(const p of [r.a,r.b])if(p?.file){
+    const name=p.file.image,blocks=[]
+    for(let part=0;part<images[name];part++)blocks.push(binary(await call('read',{name,part})))
+    const file=new Blob(blocks,{type:p.file.type})
+    if(await hash(file)!==name)throw Error('image')
+    p.file=file
+   }
+  }
+  const before=await read('diary')
+  if(before && (!before.nativeRevision||before.nativeRevision>=head.revision))throw Error('conflict')
+  await write('diary',diary)
+  if(options)await write('reminders',options)
+  requirePhoto.checked=!!required
+  localStorage.setItem('requirePhoto',required?'1':'0')
+  el('vibrate').checked=vibrate!==false
+  localStorage.setItem('haptics',vibrate===false?'0':'1')
+  return diary
+ }
+ function showAllowed(){
+  if(!ready)return
+  el('reminderStatus').textContent=allowed?'Aviso do Android. O sistema pode atrasar a entrega em economia de bateria.':'Avisos do Android desativados. Toque em Testar notificação para permitir.'
+ }
+ async function alarm(diary,options){
+  const params={start:diary?.current?.active?diary.current.a.t:0,enabled:!!options?.enabled,times:(options?.times||defaultTimes).join(',')}
+  const signature=JSON.stringify(params)
+  if(signature===scheduled)return
+  allowed=await call('alarm',params)
+  scheduled=signature
+  showAllowed()
+  if(options && options.native!==allowed){
+   const tx=db.transaction('routes','readwrite'),store=tx.objectStore('routes'),q=store.get('reminders')
+   q.onsuccess=()=>{if(q.result)store.put({...q.result,native:allowed},'reminders')}
+  }
+ }
+ async function flush(){
+  if(running||!ready||!dirty)return
+  running=true
+  try{
+   while(dirty){
+    dirty=false
+    const snapshot=latest
+    status('Salvando no Android…')
+    const options=await read('reminders')
+    await alarm(snapshot,options)
+    if(snapshot.nativeRevision>base)await persist(snapshot,options)
+   }
+   status('Banco Android sincronizado · '+latest.history.length+' rotas concluídas')
+  }catch(error){
+   dirty=true
+   status(error.message==='conflict'?'Outro diário foi salvo. Reabra o app para conferir.':'Gravação pendente no Android. Cópia mantida no navegador.')
+  }finally{running=false}
+ }
+ function freezeEntry(entry){
+  const copy=structuredClone(entry)
+  // Blob contents are immutable. Reuse the file handles and their cached digests.
+  const source=[entry.current,...entry.history,...(entry.trash||[])]
+  const target=[copy.current,...copy.history,...(copy.trash||[])]
+  source.forEach((r,i)=>{
+   for(const side of ['a','b'])if(r[side]?.file)target[i][side].file=r[side].file
+  })
+  return copy
+ }
+ function saved(diary){
+  if(diary.testMode||!apk||!diary.nativeRevision)return
+  latest=diary
+  dirty=true
+  if(ready){
+   const active=diary.current.active?diary.current.a.t:0
+   if(running&&active!==saved.active){read('reminders').then(o=>alarm(diary,o)).catch(()=>{})}
+   saved.active=active
+   flush()
+  }
+ }
+ let initializing=false
+ async function initialize(){
+  if(initializing||!port||ready)return
+  initializing=true
+  try{
+   const head=await call('head')
+   allowed=head.allowed
+   base=head.revision||0
+   clock=Math.max(clock,base)
+   let local=await read('diary')
+   if(base && (!local || (local.nativeRevision && local.nativeRevision<base))){
+    if(booted){status('Diário encontrado no Android. Reabra o app para recuperar.');return}
+    local=await recover(head)
+   }
+   if(base && local && !local.nativeRevision){status('Dois históricos encontrados. Banco Android preservado.');return}
+   if(!local)local={current:draft(),history:[]}
+   if(!local.nativeRevision){
+    local.nativeRevision=stamp()
+    await write('diary',local)
+   }
+   clock=Math.max(clock,local.nativeRevision)
+   ready=true
+   showAllowed()
+   saved(local)
+  }catch{status('Banco Android indisponível. Cópia do navegador preservada.')}
+  finally{initializing=false}
+ }
+ async function boot(){
+  if(!apk)return
+  await Promise.race([connection,delay(2200)])
+  if(port)await initialize()
+  else status('Sem conexão com o Android. Dados mantidos no navegador. Reabra com internet.')
+  booted=true
+ }
+ el('vibrate').checked=localStorage.getItem('haptics')!=='0'
+ function tick(){
+  if(!el('vibrate').checked)return
+  if(port)port.postMessage(JSON.stringify({op:'tick',id:0}))
+  else navigator.vibrate?.(12)
+ }
+ function changed(){
+  if(data&&!data.testMode)save()
+  else if(ready)read('diary').then(value=>{if(value)save(value)})
+ }
+ el('vibrate').onchange=()=>{
+  localStorage.setItem('haptics',el('vibrate').checked?'1':'0')
+  tick()
+  changed()
+ }
+ async function authorize(test=false){
+  try{
+   await call(test?'test':'authorize',{},60000)
+   allowed=true
+   scheduled=''
+   if(latest)await alarm(latest,await read('reminders'))
+   if(test)status('Notificação de teste enviada.')
+  }catch(e){
+   status(e.message==='denied'?'Permita notificações nas configurações do Android.':'Sem resposta do Android. Reabra o aplicativo.')
+  }
+  showAllowed()
+ }
+ el('testNative').onclick=()=>authorize(true)
+ el('retryNative').onclick=async()=>{
+  if(!port){location.reload();return}
+  if(!ready)await initialize()
+  else {dirty=true;scheduled='';await flush()}
+ }
+ async function camera(){
+  const length=await call('camera',{},180000)
+  try{
+   const chunks=[]
+   for(let offset=0;offset<length;offset+=size)chunks.push(binary(await call('photo',{offset})))
+   return new File(chunks,'painel.jpg',{type:'image/jpeg'})
+  }finally{call('discard').catch(()=>{})}
+ }
+ document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&ready){scheduled='';dirty=true;flush()}
+ })
+ return {boot,stamp,freezeEntry,saved,changed,showAllowed,authorize,camera,tick,get ready(){return ready},get linked(){return !!port}}
+})()
