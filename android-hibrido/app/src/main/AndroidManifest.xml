@@ -21,6 +21,7 @@
         android:icon="@mipmap/ic_launcher"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <meta-data android:name="asset_statements" android:resource="@string/asset_statements" />
+        <service android:name="androidx.browser.customtabs.PostMessageService" android:exported="true" />
         <receiver android:name=".Fence" android:exported="false"/>
         <activity android:name=".FenceSetup" android:exported="true"
             android:excludeFromRecents="true" android:taskAffinity=""
@@ -34,6 +35,7 @@
         </activity>
         <activity android:name=".Main" android:exported="true"
             android:configChanges="orientation|screenSize|keyboardHidden">
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

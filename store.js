@@ -2,6 +2,7 @@
  const el=id=>document.getElementById(id)
  const dialog=el('storeDialog'), address=el('shopAddress'), radius=el('shopRadius')
  const toggle=el('shopEnabled'), hint=el('shopHint'), test=el('shopTest')
+ const fromShortcut=new URLSearchParams(location.hash.slice(1)).get('shortcut')==='1'
  const position=new URLSearchParams(location.hash.slice(1)).get('position')
  const token=new URLSearchParams(location.hash.slice(1)).get('fence')
  if(token && /^[a-f0-9-]{36}$/.test(token)){
@@ -30,7 +31,7 @@
    document.removeEventListener('visibilitychange',hide)
    if(!left && !document.hidden){
     if(action==='locate'){
-     if(dialog.open && attempt===request)browserPosition()
+     if(dialog.open && attempt===request)status.textContent='Sem confirmação de abertura do GPS. '+shortcutHelp()
      return
     }
     const msg='Se o Android não abriu, toque em Configurações → Localização da loja para tentar novamente.'
@@ -63,6 +64,7 @@
   toggle.disabled=!key || data.testMode
   test.hidden=!key || data.testMode
   el('shopInfo').textContent=data.testMode?'Saia do modo teste para configurar a cerca.':key?'Após sair da cerca, receba um aviso ao voltar. Permita notificações e localização precisa o tempo todo. O Android usa a localização em segundo plano durante a rota, por até 24 h. O diário não grava o caminho.':'Abra pelo APK 1.2.0 ou superior para ativar a cerca em segundo plano.'
+  showSource()
   dialog.showModal()
   dialog.scrollTop=0
   if(!map){
@@ -115,6 +117,30 @@
  const status=document.createElement('small')
  status.setAttribute('role','status')
  locate.parentNode.after(status)
+ const version=sessionStorage.installedVersion
+ const source=document.createElement('small')
+ source.setAttribute('role','status')
+ status.after(source)
+ let port=null,waiting=0
+ function shortcutHelp(){
+  return version==='1.3.0'?'Na tela inicial, segure o ícone do Diário da Fiorino e toque em Localizar loja.':'Instale o APK 1.3.0 e abra pelo ícone do Diário da Fiorino.'
+ }
+ function showSource(){
+  source.textContent=sessionStorage.apkLaunch==='1'?'Android '+version+' · '+(port?'Conexão direta':key?'Abertura pelo aplicativo':'Sessão sem conexão com o aplicativo'):'Navegador · '+location.hostname
+ }
+ window.addEventListener('message',event=>{
+  if(!key || event.origin!==location.origin || event.data!=='fiorino-ready' || !event.ports[0])return
+  port?.close()
+  port=event.ports[0]
+  port.onmessage=({data})=>{
+   if(data==='locating' && waiting===request){
+    waiting=0
+    status.textContent='Android recebeu o pedido. Buscando a posição…'
+   }
+  }
+  showSource()
+ })
+
  function resetLocation(){
   locate.textContent='Minha posição'
   status.textContent=''
@@ -126,11 +152,23 @@
    const attempt=request
    status.textContent='Aguardando o Android…'
    setTimeout(()=>{
-    if(dialog.open && attempt===request)browserPosition()
-   },30000)
-   native('locate')
+    if(dialog.open && attempt===request)status.textContent='O Android não devolveu a posição. '+shortcutHelp()
+   },35000)
+   if(port){
+    waiting=attempt
+    port.postMessage('locate:'+key)
+    setTimeout(()=>{
+     if(waiting!==attempt || attempt!==request || !dialog.open)return
+     waiting=0
+     port.close()
+     port=null
+     showSource()
+     status.textContent='Canal sem resposta. Toque novamente em Minha posição. '+shortcutHelp()
+    },3000)
+   }else native('locate')
    return
   }
+  if(sessionStorage.apkLaunch==='1'){status.textContent=shortcutHelp();return}
   browserPosition()
  }
  function browserPosition(){
@@ -152,7 +190,7 @@
     clearTimeout(timer)
     request++
     resetLocation()
-    status.textContent='Localização bloqueada. No Android, permita a localização para Chrome e Diário da Fiorino. No Chrome, confira Configurações → Configurações do site → Localização para este site.'
+    status.textContent='Este navegador negou o acesso à localização do site. No APK 1.3.0, segure o ícone do app e toque em Localizar loja.'
    }else if(!pending){
     locate.textContent='Minha posição'
     if(best===Infinity)status.textContent=error.code===3?'Tempo esgotado. Ative a localização do celular e tente novamente perto de uma janela.':'Posição indisponível. Confira se a localização do celular está ligada e tente novamente.'
@@ -174,24 +212,26 @@
    }catch(error){failed(error)}
   }
  }
- function receivePosition(value){
+ function receivePosition(value,shortcut=false){
   if(!key || !value)return
   // APK 1.2.1 encodes the separators before Uri.Builder.fragment encodes them again.
   const parts=value.replace(/%2c/gi,',').split(',')
   const [lat,lng,accuracy]=parts.map(Number)
   const draft=JSON.parse(localStorage.getItem('shopDraft')||'null')
   localStorage.removeItem('shopDraft')
-  if(draft && Date.now()-draft.time<180000){
+  if(shortcut || (draft && Date.now()-draft.time<180000)){
    const valid=parts.length===3 && parts.every(n=>n.trim()!=='') && Math.abs(lat)<=90 && Math.abs(lng)<=180 && Number.isFinite(accuracy) && accuracy>=0
    const reopen=()=>{
     if(!data)return setTimeout(reopen,100)
     if(!el('preferences').open)el('preferences').showModal()
     if(!dialog.open)el('storeOpen').click()
     request++
-    address.value=draft.address
-    radius.value=draft.radius
-    toggle.checked=draft.enabled
-    if(!valid){browserPosition();return}
+    if(!shortcut){
+     address.value=draft.address
+     radius.value=draft.radius
+     toggle.checked=draft.enabled
+    }
+    if(!valid){status.textContent='Posição inválida recebida do Android.';return}
     map.invalidateSize()
     setPoint([lat,lng],accuracy>500?14:17)
     status.textContent='Posição do Android · precisão de '+Math.ceil(accuracy)+' m. Confira o pino antes de salvar.'
@@ -199,12 +239,12 @@
    setTimeout(reopen,100)
   }
  }
- receivePosition(position)
+ receivePosition(position,fromShortcut)
  window.addEventListener('hashchange',()=>{
   const params=new URLSearchParams(location.hash.slice(1))
   if(!key || params.get('fence')!==key || !params.has('position'))return
   history.replaceState(history.state,'',location.pathname+location.search)
-  receivePosition(params.get('position'))
+  receivePosition(params.get('position'),params.get('shortcut')==='1')
  })
  el('shopClose').onclick=()=>dialog.close()
  dialog.onclose=()=>{request++;resetLocation()}
@@ -229,4 +269,3 @@
   notice('Localização salva neste aparelho.')
  }
 })()
-

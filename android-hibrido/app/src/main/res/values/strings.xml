@@ -5,4 +5,5 @@
     <string name="asset_statements" translatable="false">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://km-one-teal.vercel.app\"}}]</string>
     <string name="checking">Verificando a cerca da loja…</string>
     <string name="locating">Buscando sua posição…</string>
+    <string name="shop_shortcut">Localizar loja</string>
 </resources>
