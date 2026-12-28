@@ -1,8 +1,0 @@
-<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
-    <shortcut android:shortcutId="store" android:shortcutShortLabel="@string/shop_shortcut"
-        android:icon="@android:drawable/ic_menu_mylocation">
-        <intent android:action="br.local.fiorino.hibrido.LOCATE"
-            android:targetPackage="br.local.fiorino.hibrido"
-            android:targetClass="br.local.fiorino.hibrido.Main" />
-    </shortcut>
-</shortcuts>

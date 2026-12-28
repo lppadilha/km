@@ -432,17 +432,3 @@ html.picking{overflow:hidden;overscroll-behavior:none}
 #reloadVersion[hidden]{display:none}
 #apkDownload:active{opacity:.75}
 #apkDownload[aria-disabled=true]{background:var(--soft);color:var(--muted);cursor:default;pointer-events:none}
-#storeOpen{width:100%;text-align:left;border:0;border-top:1px solid var(--line);box-shadow:none;border-radius:0;background:transparent;overflow-wrap:anywhere}
-#storeOpen span:last-child{font-size:24px;color:var(--accent)}
-#storeDialog{width:min(460px,95vw);color:var(--text);max-height:92dvh}
-#storeDialog>label,#storeDialog>button,#storeDialog>input{width:100%;margin-top:10px}
-#storeDialog>.line{justify-content:space-between}
-#storeDialog small{display:block;color:var(--muted);line-height:1.4;margin-top:6px}
-#storeDialog #shopMap{position:relative;height:clamp(210px,33dvh,360px);margin-top:12px;border-radius:12px;isolation:isolate}
-#shopMap img{margin:0;max-height:none}
-#shopMap:after{content:"";position:absolute;pointer-events:none;top:50%;left:50%;width:20px;height:20px;border-radius:50% 50% 50% 0;background:radial-gradient(white 23%,#3641f5 25%);border:2px solid white;transform:translate(-50%,-97%) rotate(-45deg);box-shadow:0 2px 8px #0005;z-index:500}
-#shopMap .leaflet-control-attribution{font-size:11px}
-#shopMap a{color:#182230}
-#storeDialog [hidden]{display:none}
-
-.shopTools{margin-top:10px}.shopTools button{padding:8px;flex:auto}

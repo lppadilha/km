@@ -5,7 +5,7 @@ Abra a pasta **android-hibrido** em File → Open no Android Studio. A raiz dess
 ## Estrutura
 
 - app/src/main/java/br/local/fiorino/hibrido/Main.java inicializa a sessão AndroidX Browser e abre o domínio verificado. Em navegadores sem suporte, o aplicativo usa uma aba de navegador.
-- app/src/main/AndroidManifest.xml define a atividade de entrada e as permissões. A versão 1.2.0 solicita localização precisa, localização em segundo plano e notificações quando o usuário ativa a cerca.
+- app/src/main/AndroidManifest.xml define a atividade de entrada e as permissões. A versão 1.1.0 só solicita internet.
 - app/src/main/res guarda o nome do aplicativo, domínio e ícones.
 - app/build.gradle define pacote, versões, variantes e assinatura.
 - gradlew e gradlew.bat executam o Gradle do projeto com verificação de integridade da distribuição.
@@ -35,11 +35,3 @@ Publique o APK assinado e atualize o número exibido no index.html e a versão d
 Abra com internet, confira histórico e Drive no mesmo perfil de navegador e, depois de pronto, teste a abertura offline. Uma troca de navegador ou perfil pode exigir reconectar o Drive e restaurar os registros.
 
 A versão anterior está na [branch de recuperação](https://github.com/lppadilha/km/tree/backup/antes-android-studio-715ed94). Para reverter o código Android sem desinstalar, gere outra release com versionCode maior e a mesma chave. A branch não contém a chave, credenciais nem dados pessoais do diário.
-
-## Retorno à loja
-
-O APK de produção fornece um identificador aleatório pelo fragmento da URL. O site o remove e o guarda na sessão para direcionar os comandos ao pacote Android. A loja fica no armazenamento local do site, fora do backup do Drive. O mapa usa Leaflet, OpenStreetMap e pesquisa manual por Nominatim. Não há cache offline dos mapas.
-
-O teste de notificação confere as permissões. Ao iniciar uma rota real pelo APK, confirme a mensagem de cerca ativa. O Google Play Services detecta a saída e a próxima entrada. A notificação abre o diário para registrar a chegada manualmente. Finalizar ou cancelar no APK remove a cerca. Ela expira em 24 horas. Após reiniciar o aparelho ou perder a localização, use Reativar cerca desta rota. O navegador sozinho não controla o registro nativo.
-
-Para validar, marque a posição atual, use 150 m, habilite as permissões e teste o aviso. Inicie uma rota, saia bem além do círculo por vários minutos e retorne com a tela bloqueada. Confira a notificação e finalize pelo APK. Uma entrada sem saída prévia não deve avisar.

@@ -561,7 +561,7 @@ function render(page='home'){
   data.excludedClients=data.excludedClients?.filter(key=>!delivered.has(key))
   r.active=false;r.deliveries=count(r);r.route=places(r).join('\n');anchor=r.b.t;h.unshift(r);data.current=draft()
  }else{r.initialStops=places(r);r.active=true;anchor=r.a.t}
- if(await save()){window.routeFence?.(data);window.syncDrive?.();render(finish?0:'home');navigator.storage?.persist?.().catch(()=>{})}
+ if(await save()){window.syncDrive?.();render(finish?0:'home');navigator.storage?.persist?.().catch(()=>{})}
  else{data=old;render('form')}
  }
 }

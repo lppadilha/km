@@ -19,7 +19,7 @@ $expected = $links[0].target
 if (!$hash -or $hash -ne $expected.sha256_cert_fingerprints[0].Replace(':','')) { throw 'Certificado diferente do APK original.' }
 $info = & "$tools/aapt.exe" dump badging $apk
 if ($LASTEXITCODE -or !$info[0].StartsWith("package: name='$($expected.package_name)'")) { throw 'Pacote incompatível.' }
-
+if ($info -match 'android.permission.ACCESS_.*LOCATION') { throw 'Permissão de localização inesperada.' }
 Copy-Item -LiteralPath $apk -Destination "$site/Fiorino.apk" -Force
 $info[0]
 Get-FileHash "$site/Fiorino.apk"
