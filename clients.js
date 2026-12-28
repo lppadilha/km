@@ -90,13 +90,13 @@ function editClient(client,directory,refresh){
  const dialog=$('#editClient'),creating=!client
  dialog.innerHTML=`<form><div class="line"><h2 id="clientTitle">${creating?'Novo cliente':'Editar cliente'}</h2><button class="plain" type="button" aria-label="Fechar">✕</button></div>
  <label for="clientName">Nome do cliente</label>
- <input id="clientName" autocomplete="off" autocorrect="off" spellcheck="false" required>
+ <input id="clientName" autocomplete="off" autocorrect="off" spellcheck="false" required autofocus>
  <p id="clientConflict" role="status"></p>
- <label class="setting" for="clientDelivery"><span>Contar como entrega<small>Desative para registrar apenas a visita e os quilômetros da rota.</small></span><input type="checkbox" role="switch" id="clientDelivery"></label>
  <label class="delivery-label" for="clientCoords">Endereço de entrega</label>
  <input id="clientCoords" autocomplete="off" spellcheck="false" placeholder="Coordenadas ou link do Google Maps">
  <div id="clientMap" aria-label="Mapa do endereço de entrega"></div>
  <small id="clientHint" role="status"></small>
+ <label class="setting" for="clientDelivery"><span>Contar como entrega<small>Desative para registrar apenas a visita e os quilômetros da rota.</small></span><input type="checkbox" role="switch" id="clientDelivery"></label>
  <div class="actions"><button type="button">Cancelar</button><button class="primary">Salvar</button></div>
  <button type="button" id="deleteClient" class="plain">Excluir cliente</button></form>`
  const input=$('#clientName'),submit=dialog.querySelector('.primary'),warning=$('#clientConflict')
@@ -222,6 +222,8 @@ function editClient(client,directory,refresh){
  }
  validate()
  dialog.showModal()
+ input.focus({preventScroll:true})
+ input.setSelectionRange(input.value.length,input.value.length)
  dialog.scrollTop=0
  loadLeaflet().then(()=>{
   if(!dialog.open||!box.isConnected)return

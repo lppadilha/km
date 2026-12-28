@@ -225,7 +225,7 @@ function report(full){
  ${full?`<div id="historyChart">${chartView(chartKey,unit,at)}</div>`:''}
  ${unit==='month'?`<button class="primary excel" onclick="exportMonth(this,${current})">${icon('download')}Exportar mês em Excel</button>`:''}
  ${full?'<small>As rotas e entregas contam na data do retorno. Os km de outros contam na próxima saída.</small>':''}
- </div>${routes(rows,full)}${full?trashView():""}`
+ </div>${routes(rows,full)}`
 }
 function gauge(p,hint){
  const n=p.bars

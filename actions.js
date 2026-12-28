@@ -24,12 +24,52 @@ function recordActions(item){
  return `<div class="record-actions">${i===0&&!hasDraft(data.current)?'<button onclick="changeRoute(0,\'undo\')">Desfazer retorno</button>':''}
  <button class="danger" onclick="changeRoute(${i},'delete')">Excluir rota</button></div>`
 }
-function trashView(){
- if(!data.trash?.length)return ''
- return `<section class="trash"><details><summary>Lixeira (${data.trash.length})</summary>
- <small>Os registros ficam fora dos totais até serem restaurados.</small>
- ${data.trash.map((r,i)=>`<div><span>${esc(places(r).join(', '))}<small>${date(r.a)} · ${r.active?'Cancelada':summaryTrash(r)}</small></span>
- <button onclick="changeRoute(${i},'restore')">Restaurar</button></div>`).join('')}</details></section>`
+const trashLifetime=7*24*60*60*1000
+let trashTimer
+function trashTime(r){
+ // Earlier versions stamped editedAt when deleting or cancelling a route.
+ return [r.deletedAt,r.editedAt].find(t=>Number.isSafeInteger(t)&&t>0&&t<8640000000000000-trashLifetime)
+}
+function trashExpired(r,now=Date.now()){
+ return r.purged===true||trashTime(r)+trashLifetime<=now
+}
+function refreshTrash(){
+ clearTimeout(trashTimer)
+ if(!data)return
+ const now=Date.now(),list=data.trash||[]
+ let changed=false,delay=trashLifetime
+ const keep=[]
+ for(const r of list){
+  if(!trashTime(r)){r.deletedAt=now;changed=true}
+  const remaining=trashTime(r)+trashLifetime-now
+  if(remaining>0){
+   keep.push(r)
+   delay=Math.min(delay,remaining)
+  }else{
+   // Keep only a deletion marker so an older Drive copy cannot revive this route.
+   if(!data.testMode){
+    data.purged??=[]
+    data.purged.push({a:{t:r.a.t,k:r.originalKm??r.a.k},purged:true,deleted:true,editedAt:now})
+   }
+   changed=true
+  }
+ }
+ if(changed){
+  data.trash=keep
+  save().then(ok=>{if(ok)window.syncDrive?.()})
+ }
+ if(keep.length)trashTimer=setTimeout(refreshTrash,delay)
+ $('#trashCount').textContent=keep.length
+ $('#trashFeedback').textContent=''
+ $('#trashList').innerHTML=keep.map((r,i)=>`<div><span>${esc(places(r).join(', ')||'Sem entrega')}<small>${date(r.a)} · ${r.active?'Cancelada':summaryTrash(r)}</small>
+ <small>Exclusão em ${date({t:trashTime(r)+trashLifetime})}</small></span>
+ <button type="button" onclick="changeRoute(${i},'restore')">Restaurar</button></div>`).join('')||'<div><small>A lixeira está vazia.</small></div>'
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&data)refreshTrash()})
+document.getElementById('trashSettings').addEventListener('toggle',e=>{if(e.target.open)refreshTrash()})
+function routeWarning(message){
+ if(prefs.open){$('#trashFeedback').textContent=message;return}
+ notice(message)
 }
 function summaryTrash(r){return km(r.b.k-r.a.k)+' · '+deliveries(count(r))}
 function revised(r){return {...r,editedAt:Math.max(Date.now(),(r.editedAt||0)+1)}}
@@ -39,26 +79,29 @@ async function changeRoute(index,action){
  const item=restore?trash[index]:cancel?current:history[index]
  if(!item)return
  if(undo&&(index!==0||hasDraft(current)))return notice('Há outra rota ou saída em andamento.')
- if(restore&&item.active&&(hasDraft(current)||history[0]?.b.t>item.a.t||+history[0]?.b.k>+item.a.k))return notice('A saída conflita com uma rota posterior ou em andamento.')
+ if(restore&&trashExpired(item)){refreshTrash();return routeWarning('O prazo para restaurar esta rota terminou.')}
+ if(restore&&item.active&&(hasDraft(current)||history[0]?.b.t>item.a.t||+history[0]?.b.k>+item.a.k))return routeWarning('A saída conflita com uma rota posterior ou em andamento.')
  if(restore&&!item.active){
   const newer=history.filter(r=>r.b.t>item.b.t).at(-1)||(current.active?current:null)
   const older=history.find(r=>r.b.t<=item.b.t)
-  if(newer&&(+newer.a.k<+item.b.k||newer.a.t<item.b.t)||older&&(+older.b.k>+item.a.k||older.b.t>item.a.t))return notice('Os horários ou quilômetros conflitam com outra rota.')
+  if(newer&&(+newer.a.k<+item.b.k||newer.a.t<item.b.t)||older&&(+older.b.k>+item.a.k||older.b.t>item.a.t))return routeWarning('Os horários ou quilômetros conflitam com outra rota.')
  }
  const question=undo?'Reabrir a última rota? A saída e os destinos serão mantidos. O horário, a foto e as leituras do retorno serão removidos.':cancel?'Cancelar a rota em andamento e mover para a lixeira?':restore?'Restaurar esta rota?':'Mover esta rota para a lixeira? Ela deixará de contar nos totais.'
  if(!confirm(question))return
+ if(restore&&trashExpired(item)){refreshTrash();return routeWarning('O prazo para restaurar esta rota terminou.')}
  const next={...data,history,trash}
  const changed=revised(item)
  if(restore){
   trash.splice(index,1)
   delete changed.deleted
+  delete changed.deletedAt
   if(changed.active)next.current=changed
   else{history.push(changed);history.sort((a,b)=>b.b.t-a.b.t)}
  }else{
   if(cancel)next.current=draft()
   else history.splice(index,1)
   if(undo)next.current={...changed,active:true,b:{}}
-  else trash.unshift({...changed,deleted:true})
+  else trash.unshift({...changed,deleted:true,deletedAt:Date.now()})
  }
  // Recalcula os intervalos depois da mudança na ordem das rotas.
  const chain=next.current.active?[next.current,...history]:history
@@ -73,6 +116,8 @@ async function changeRoute(index,action){
  lock(true)
  if(!await save(next)){lock(false);return}
  data=next
+ refreshTrash()
+ if(restore&&prefs.open)prefs.close()
  if(restore&&!item.active)anchor=item.b.t
  render(undo||cancel||restore&&item.active?'home':'history')
  window.syncDrive?.()

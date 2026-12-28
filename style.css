@@ -91,7 +91,10 @@ button,select,.select,input,textarea{border-radius:9px;border:1px solid var(--li
 button,select{font-weight:500;font-size:14px;min-height:44px;cursor:pointer;justify-content:center;padding:10px 16px}
 button:hover{filter:brightness(.96)}button:active{transform:translateY(1px)}
 button:disabled{opacity:.55}button svg,h2 svg,label svg{flex:none}
-:focus-visible{outline:3px solid #8098ff;outline-offset:2px}
+html,body,body *{-webkit-tap-highlight-color:transparent!important}
+:focus-visible{outline:2px solid var(--muted);outline-offset:2px}
+@media(hover:none) and (pointer:coarse){:focus-visible{outline:none}}
+::selection{background:rgba(128,128,128,.3);color:inherit}
 .sidebar,header{background:var(--card);z-index:3}
 .sidebar{position:fixed;inset:0 auto 0 0;width:var(--side);border-right:1px solid var(--line);padding:0 18px}
 .brand{height:76px;font-size:20px;font-weight:650;letter-spacing:-.55px}
@@ -100,7 +103,8 @@ i{background:var(--soft);flex:none;justify-content:center;border-radius:12px;wid
 .brand svg{width:26px;height:26px}
 .sidebar small{display:block;margin:30px 12px 14px;font-size:12px;letter-spacing:1px}
 .menu-item{border:none;background:transparent;box-shadow:none;gap:12px;padding:8px 12px;width:100%;justify-content:flex-start;margin-bottom:6px;color:var(--muted)}
-.menu-item-active,.menu-item:hover{background:var(--tint);color:var(--accent)}
+.menu-item-active{background:var(--tint);color:var(--accent)}
+@media(hover:hover){.menu-item:hover{background:var(--tint);color:var(--accent)}}
 header{height:76px;padding:0 32px;border-bottom:1px solid var(--line);gap:16px}
 #heading{font-size:21px;font-weight:600}#mobile{display:none}
 #status{margin-left:auto;font-size:13px;white-space:nowrap}
@@ -249,7 +253,7 @@ button.grip{position:relative;flex:none;padding:0;height:50px;touch-action:none;
 .grip:before,.grip:after,.grip span{content:'';display:block;position:absolute;border-radius:2px;width:19px;height:1px;left:50%;top:50%;transform:translate(-50%,-50%);background:currentColor;pointer-events:none}
 .grip:before{margin-top:-6px}.grip:after{margin-top:6px}
 .grip span{height:3px;width:24px}
-.grip.dragging,.grip:focus-visible{background:var(--tint);color:var(--accent);border-color:currentColor}
+.grip.dragging{border-color:var(--muted)}
 @media(max-width:600px){header{gap:7px;padding-inline:12px}}
 @media(max-width:410px){#status.ready{font-size:0}#status.ready:after{content:'Offline ✓';font-size:11px}}
 @media(max-width:365px){#status{display:none}#settings{margin-left:auto}.instruments{gap:6px}.fuel{padding-left:5px}.km-control #k{padding-inline:5px}.steps button,.grip{width:40px}}
@@ -294,6 +298,16 @@ input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text;-webk
 #preferences .line{padding-bottom:12px}
 #preferences #closePrefs{width:36px;color:var(--muted)}
 #preferences small{font-size:13px;line-height:1.45;letter-spacing:normal}
+.prefs-heading{flex-wrap:nowrap;gap:6px}
+#prefsTitle{flex:1}
+#backPrefs[hidden],#developerPrefs[hidden],#mainPrefs[hidden]{display:none}
+#backPrefs{color:var(--muted);width:32px}
+.prefs-section{font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:14px 0 4px;font-weight:600}
+.prefs-section:first-child{margin-top:4px}
+#mainPrefs>.setting{padding:14px 0}
+#mainPrefs>.prefs-section+*{border-top:none}
+#developerOpen{width:100%;background:none;box-shadow:none;border:0;padding:16px 0;font-size:16px;font-weight:550;justify-content:space-between}
+#developerOpen svg{margin-right:3px;color:var(--muted)}
 .setting{justify-content:space-between;cursor:pointer;padding:18px 0;border-top:1px solid var(--line);font-size:16px;font-weight:550;gap:20px}
 .setting small{display:block;font-weight:400;letter-spacing:0;margin-top:4px}
 .setting input[role=switch]{appearance:none;flex:0 0 46px;width:46px;height:26px;background:#98a2b3;border:0;border-radius:20px;padding:3px;margin:0;cursor:pointer}
@@ -333,7 +347,7 @@ dialog[open]{overflow-y:auto;overscroll-behavior:contain}
 .cal-days .day{position:relative;display:grid;place-items:center;font-weight:500;font-size:15px;min-height:42px}
 .cal-row,.cal-week{margin-block:3px}
 #calendar .cal-week,#calendar .day{border:0;background:transparent}
-#calendar .cal-week:hover,#calendar button.day:hover,#calendar .cal-grid button:hover{background:var(--tint)}
+@media(hover:hover){#calendar .cal-week:hover,#calendar button.day:hover,#calendar .cal-grid button:hover{background:var(--tint)}}
 .day.outside{color:var(--muted);opacity:.65}
 #calendar .cal-days .day.today{border-radius:9px;background:#fff3e2;color:#b54708;font-weight:700;opacity:1;box-shadow:inset 0 0 0 2px #ff862e}
 #calendar .cal-days button.today[aria-pressed=true],#calendar .cal-week[aria-pressed=true] .day.today{background:var(--brand);color:white;box-shadow:inset 0 0 0 3px #ff9b42}
@@ -370,7 +384,7 @@ html.picking{overflow:hidden;overscroll-behavior:none}
 .suggestions:not(:empty){border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:4px 0 10px}
 .suggestions button{justify-content:space-between;width:100%;border:none;box-shadow:none;border-radius:0;text-align:left;overflow-wrap:anywhere;padding:9px 12px}
 .suggestions button+button{border-top:1px solid var(--line)}
-.suggestions button:hover,.suggestions button:focus-visible{background:var(--tint)}
+@media(hover:hover){.suggestions button:hover{background:var(--soft)}}
 .suggestions button small{white-space:nowrap;margin:0}
 .edit-points{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:20px}
 .edit-points label{display:block;margin-top:12px;font-size:13px}
@@ -384,7 +398,6 @@ html.picking{overflow:hidden;overscroll-behavior:none}
 #findClient{padding-left:43px;margin:0;background:var(--soft)}
 #clientTotal{color:var(--accent);background:var(--tint);padding:5px 10px;border-radius:16px;font-weight:550}
 .client-row{display:flex;align-items:center;justify-content:start;text-align:left;gap:12px;width:100%;padding:13px 0;border:0;box-shadow:none;border-radius:0;font-size:16px}
-.client-row,.client-row *{-webkit-tap-highlight-color:transparent}
 .client-row:active{transform:none}
 @media(hover:none){.client-row:hover{filter:none}}
 .client-row+.client-row{border-top:1px solid var(--line)}
@@ -413,13 +426,14 @@ html.picking{overflow:hidden;overscroll-behavior:none}
 #lateRoute{margin:12px auto 0;width:min(92%,1096px);text-align:center}
 .record-actions{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
 .record-actions button{flex:1;padding:10px;white-space:nowrap}
-.trash{margin-top:16px}
-.trash summary{cursor:pointer;font-weight:550}
-.trash details>small{display:block;margin:8px 0}
-.trash details>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
-.trash span{overflow-wrap:anywhere;min-width:0}
-.trash span small{display:block}
-.trash button{padding:8px 12px;color:var(--accent)}
+#trashCount{margin-left:auto;margin-right:14px;padding:2px 9px;border-radius:12px;background:var(--soft);font-size:13px}
+#trashList>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 0;border-top:1px solid var(--line)}
+#trashList span{overflow-wrap:anywhere;min-width:0}
+#trashList small,#trashHelp{display:block;margin:4px 0;color:var(--muted)}
+#trashHelp{margin:0 0 14px}
+#trashList button{padding:8px 10px;color:var(--accent);flex:none}
+#trashFeedback{display:block;color:var(--text);margin-bottom:12px}
+#trashFeedback:empty{display:none}
 @media(max-width:400px){.record-actions button{font-size:13px}}
 #reminderOptions:not([hidden]){display:grid;gap:10px;background:var(--soft);padding:12px;border-radius:12px;margin-bottom:16px}
 #reminderOptions label{justify-content:space-between;font-size:14px;letter-spacing:0}
@@ -522,7 +536,7 @@ dialog:not([id]) img{max-inline-size:100%;max-block-size:min(78dvh,calc(100dvh -
 
 #editClient{max-height:90dvh;overflow:auto;overscroll-behavior:contain}
 #editClient .suggestions small{margin:0}
-#editClient .setting{display:flex;align-items:center;margin-top:16px;padding:14px 0;border-bottom:1px solid var(--line)}
+#editClient .setting{display:flex;align-items:center;margin:14px 0 16px;padding:14px 0;border-bottom:1px solid var(--line)}
 #editClient .setting small{margin:4px 0 0;line-height:1.4}
 #editClient .delivery-label{display:block;margin-top:16px}
 #editClient #clientHint{margin:8px 0 14px;line-height:1.4}

@@ -42,6 +42,7 @@ function openDiary(test,initial=false){
   const value=read.result||(test?demoDiary():{current:draft(),history:[]})
   value.testMode=test
   data=value
+  refreshTrash()
   sessionStorage.setItem('testMode',test?'1':'0')
   document.getElementById('testBanner').hidden=!test
   document.getElementById('testMode').checked=test
@@ -63,7 +64,24 @@ function openDiary(test,initial=false){
  }
 }
 const prefs=document.getElementById('preferences')
-document.getElementById('settings').onclick=()=>prefs.showModal()
+const mainPrefs=document.getElementById('mainPrefs'),developerPrefs=document.getElementById('developerPrefs')
+const developerOpen=document.getElementById('developerOpen'),backPrefs=document.getElementById('backPrefs')
+let prefsTop=0
+function showDeveloper(open){
+ if(open)prefsTop=prefs.scrollTop
+ mainPrefs.hidden=open
+ developerPrefs.hidden=backPrefs.hidden=!open
+ document.getElementById('prefsTitle').textContent=open?'Desenvolvedor':'Configurações'
+ if(prefs.open)(open?backPrefs:developerOpen).focus({preventScroll:true})
+ prefs.scrollTop=open?0:prefsTop
+}
+developerOpen.onclick=()=>showDeveloper(true)
+backPrefs.onclick=()=>showDeveloper(false)
+prefs.addEventListener('cancel',event=>{
+ if(!developerPrefs.hidden){event.preventDefault();showDeveloper(false)}
+})
+prefs.addEventListener('close',()=>{if(!developerPrefs.hidden)showDeveloper(false)})
+document.getElementById('settings').onclick=()=>{refreshTrash();prefs.showModal()}
 document.getElementById('donePrefs').onclick=document.getElementById('closePrefs').onclick=()=>prefs.close()
 document.getElementById('testMode').onchange=e=>{
  prefs.close()

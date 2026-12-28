@@ -105,8 +105,8 @@ const driveBackup=(()=>{
   if(file.diario==='v2'&&payload.version===2&&payload.day===file.day&&Array.isArray(payload.records)&&payload.records.length)return payload.records
   throw problem('Formato de backup inválido.')
  }
- const stage=r=>r.deleted?'trash':r.active?'start':'done'
- const routes=()=>[...(data.current.active?[data.current]:[]),...data.history,...(data.trash||[])]
+ const stage=r=>r.purged?'purged':r.deleted?'trash':r.active?'start':'done'
+ const routes=()=>[...(data.current.active?[data.current]:[]),...data.history,...(data.trash||[]),...(data.purged||[])]
  function encodePhoto(file){
   return new Promise((resolve,reject)=>{
    const reader=new FileReader()
@@ -116,6 +116,7 @@ const driveBackup=(()=>{
   })
  }
  async function encodeRecord(r){
+  if(r.purged)return r
   const copy=structuredClone(r)
   if(copy.active)copy.b={}
   for(const p of [copy.a,copy.b])if(p.file)p.file=await encodePhoto(p.file)
@@ -215,7 +216,7 @@ const driveBackup=(()=>{
   if(data.current.active||data.current.route||Object.keys(data.current.a).length)throw problem('Conclua a rota ou o rascunho antes de restaurar.')
   const {token}=await auth('token')
   const list=await files(token,config.folder)
-  const local=new Set([...data.history,...(data.trash||[])].map(routeId))
+  const local=new Set([...data.history,...(data.trash||[]),...(data.purged||[])].map(routeId))
   const missing=list.filter(f=>f.diario==='v2'||!local.has(f.route)).sort((a,b)=>b.diario.localeCompare(a.diario))
   if(!missing.length)return show('Nenhuma rota nova para importar nesta pasta.')
   if(!confirm('Verificar '+missing.length+' arquivo(s) e importar as rotas ausentes com fotos? Os registros existentes serão mantidos.'))return paint()
@@ -228,6 +229,11 @@ const driveBackup=(()=>{
    for(const record of await download(token,file)){
     const key=routeId(record)
     if(local.has(key))continue
+    if(record.deleted&&trashExpired(record)){
+     active.delete(key)
+     local.add(key)
+     continue
+    }
     const r=await decode(record)
     sent[key]=revision(r)
     if(r.deleted){
@@ -252,6 +258,7 @@ const driveBackup=(()=>{
   const old=data
   data=next
   if(!await save()){data=old;throw problem('Espaço insuficiente para restaurar.')}
+  refreshTrash()
   store({...config,sent})
   render('home')
   show('Restauração concluída · '+imported+' rota(s)')
