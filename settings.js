@@ -66,6 +66,21 @@ document.getElementById('exitTest').onclick=()=>openDiary(false)
 document.addEventListener('contextmenu',e=>{
  if(!e.target.closest('input,textarea,[contenteditable],img'))e.preventDefault()
 })
+// O APK abre com ?android=1. Preserve a origem durante o login no Drive.
+const launchParams=new URLSearchParams(location.search)
+if(launchParams.get('android')==='1'||document.referrer.startsWith('android-app://br.local.fiorino.hibrido/')){
+ sessionStorage.setItem('apkLaunch','1')
+}else if(!launchParams.has('drive')&&!pageReloaded){
+ sessionStorage.removeItem('apkLaunch')
+}
+if(sessionStorage.getItem('apkLaunch')==='1'){
+ const link=document.getElementById('apkDownload')
+ link.removeAttribute('href')
+ link.removeAttribute('download')
+ link.setAttribute('role','link')
+ link.setAttribute('aria-disabled','true')
+ link.nextElementSibling.textContent='O aplicativo Android já está instalado.'
+}
 document.getElementById('reloadVersion').onclick=()=>location.reload()
 function watchUpdates(reg){
  const sw=navigator.serviceWorker,button=document.getElementById('settings')

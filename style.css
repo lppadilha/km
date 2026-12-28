@@ -431,3 +431,4 @@ html.picking{overflow:hidden;overscroll-behavior:none}
 #apkDownload,#reloadVersion:not([hidden]){display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;font-size:15px;font-weight:550;text-decoration:none;border-radius:10px;color:var(--accent);background:var(--tint);margin:12px 0}
 #reloadVersion[hidden]{display:none}
 #apkDownload:active{opacity:.75}
+#apkDownload[aria-disabled=true]{background:var(--soft);color:var(--muted);cursor:default;pointer-events:none}
