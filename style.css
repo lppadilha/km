@@ -405,10 +405,8 @@ html.picking{overflow:hidden;overscroll-behavior:none}
 #editClient #deleteClient{width:100%;margin-top:14px;min-height:44px;color:#b42318;border-top:1px solid var(--line);border-radius:0;padding-top:12px}
 .dark #editClient #deleteClient{color:#fda29b}
 @media(max-width:420px){.menu-item{min-width:0;padding-inline:2px}}
-.comparison{display:block;margin-top:8px}
-.metric .trend{grid-column:1/-1;justify-self:start;font-size:12px;line-height:1.25;margin-top:9px;letter-spacing:0;font-weight:550}
-.trend.up{color:#067647}.trend.down,.danger{color:#b42318}
-.dark .trend.up{color:#75e0a7}.dark .trend.down,.dark .danger{color:#fda29b}
+.danger{color:#b42318}
+.dark .danger{color:#fda29b}
 .route-warning{padding:10px 12px;margin-top:10px;font-size:14px;color:#933d0b;background:#fff4df;border-radius:10px;overflow-wrap:anywhere}
 .dark .route-warning{color:#ffd094;background:#492f16}
 #lateRoute{margin:12px auto 0;width:min(92%,1096px);text-align:center}
@@ -421,4 +419,10 @@ html.picking{overflow:hidden;overscroll-behavior:none}
 .trash span{overflow-wrap:anywhere;min-width:0}
 .trash span small{display:block}
 .trash button{padding:8px 12px;color:var(--accent)}
-@media(max-width:400px){.metric .trend{font-size:11px}.record-actions button{font-size:13px}}
+@media(max-width:400px){.record-actions button{font-size:13px}}
+#reminderOptions:not([hidden]){display:grid;gap:10px;background:var(--soft);padding:12px;border-radius:12px;margin-bottom:16px}
+#reminderOptions label{justify-content:space-between;font-size:14px;letter-spacing:0}
+#reminderOptions span{display:flex;align-items:center;gap:6px}
+#reminderOptions input[type=time]{margin:0;padding:6px 8px;width:112px;min-width:0;min-height:42px}
+#reminderOptions input[type=checkbox]{appearance:auto;accent-color:var(--brand);width:17px;height:17px;margin:0;padding:0}
+#reminderOptions input:disabled{opacity:.45}

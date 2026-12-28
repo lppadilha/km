@@ -1,15 +1,15 @@
-// Horários locais. A chave evita avisar duas vezes pelo mesmo turno.
-function routeDeadline(route,now=Date.now()){
+const defaultTimes=['12:20','17:50']
+function routeDeadline(route,now=Date.now(),times=defaultTimes){
  if(!route?.active||!route.a.t)return 0
- const start=new Date(route.a.t)
- const end=new Date(start)
- end.setHours(12,20,0,0)
- if(start>=end)end.setHours(17,50,0,0)
- if(start>=end){end.setDate(end.getDate()+1);end.setHours(12,20,0,0)}
- if(now<+end)return 0
- const evening=new Date(start)
- evening.setHours(17,50,0,0)
- return start<evening&&now>=+evening?+evening:+end
+ let due=0
+ for(const time of times){
+  const [hour,minute]=time.split(':').map(Number)
+  const candidate=new Date(now)
+  candidate.setHours(hour,minute,0,0)
+  if(+candidate>now)candidate.setDate(candidate.getDate()-1)
+  if(+candidate>route.a.t)due=Math.max(due,+candidate)
+ }
+ return due
 }
 async function notifyOpenRoute(reg){
  const db=await new Promise((resolve,reject)=>{
@@ -26,7 +26,7 @@ async function notifyOpenRoute(reg){
   const options=await read('reminders')
   if(!options?.enabled)return
   const route=(await read('diary'))?.current
-  const due=routeDeadline(route)
+  const due=routeDeadline(route,Date.now(),options.times)
   if(!due)return
   const key=route.a.t+'-'+due
   if(options.last===key)return

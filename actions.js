@@ -1,10 +1,3 @@
-function compareMetric(value,previous){
- if(value===previous)return '<small class="trend">Sem alteração</small>'
- if(!previous)return '<small class="trend">Anterior · 0</small>'
- const change=(value-previous)/previous
- const percent=Math.abs(change).toLocaleString('pt-BR',{style:'percent',maximumFractionDigits:1})
- return '<small class="trend '+(change>0?'up':'down')+'">'+(change>0?'↑ ':'↓ ')+(percent==='0%'?'&lt; 0,1%':percent)+'</small>'
-}
 function watchDuplicates(field){
  const warning=document.createElement('div')
  warning.className='route-warning'
@@ -91,10 +84,10 @@ async function checkReminder(){
  if(!data)return
  const r=data.current
  const banner=$('#lateRoute')
- const due=routeDeadline(r)
+ const due=reminderSwitch.checked?routeDeadline(r,Date.now(),reminderTimes):0
  banner.hidden=!due
  if(due)banner.textContent='⚠ Rota aberta desde '+date(r.a)+'. Já voltou? Registre o retorno.'
- if(data.testMode||checkingReminder||!reminderSwitch.checked||!navigator.serviceWorker)return
+ if(data.testMode||checkingReminder||!reminderSwitch.checked||!navigator.serviceWorker||window.Notification?.permission!=='granted'||prefs.open)return
  checkingReminder=true
  try{
   const reg=await navigator.serviceWorker.getRegistration()
@@ -103,31 +96,62 @@ async function checkReminder(){
   else await notifyOpenRoute(reg)
  }catch{}finally{checkingReminder=false}
 }
+setInterval(checkReminder,30000)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkReminder()})
+let reminderTimes=[...defaultTimes]
+const firstReminder=document.getElementById('firstReminder')
+const secondReminder=document.getElementById('secondReminder')
+const secondEnabled=document.getElementById('secondEnabled')
+function updateReminderOptions(){
+ const enabled=reminderSwitch.checked
+ $('#reminderOptions').hidden=!enabled
+ secondReminder.disabled=!secondEnabled.checked
+ $('#reminderStatus').textContent=window.Notification?.permission==='granted'&&navigator.serviceWorker
+  ?'Com o app fechado, o aviso pode atrasar até a próxima abertura.'
+  :'Aviso somente no app. Permita notificações no navegador para receber no celular.'
+}
 function loadReminders(){
  const read=db.transaction('routes').objectStore('routes').get('reminders')
  read.onsuccess=()=>{
-  reminderSwitch.checked=!!read.result?.enabled&&window.Notification?.permission==='granted'
+  const options=read.result
+  reminderTimes=options?.times||[...defaultTimes]
+  reminderSwitch.checked=!!options?.enabled
+  firstReminder.value=reminderTimes[0]
+  secondEnabled.checked=reminderTimes.length>1
+  secondReminder.value=options?.second||reminderTimes[1]||defaultTimes[1]
+  updateReminderOptions()
   checkReminder()
  }
 }
-reminderSwitch.onchange=async()=>{
+function storeReminders(){
+ if(!firstReminder.value)firstReminder.value=reminderTimes[0]
+ if(!secondReminder.value)secondReminder.value=reminderTimes[1]||defaultTimes[1]
+ reminderTimes=[firstReminder.value]
+ if(secondEnabled.checked)reminderTimes.push(secondReminder.value)
  const enabled=reminderSwitch.checked
- if(enabled&&(!window.Notification||!navigator.serviceWorker||await Notification.requestPermission()!=='granted')){
-  reminderSwitch.checked=false
-  $('#reminderHelp').textContent='Ative as notificações do site no navegador. O aviso dentro do app continua funcionando.'
-  return
- }
+ const times=[...reminderTimes]
+ const second=secondReminder.value
+ updateReminderOptions()
  const store=db.transaction('routes','readwrite').objectStore('routes')
  const req=store.get('reminders')
- req.onsuccess=()=>store.put({...req.result,enabled},'reminders')
+ req.onsuccess=()=>store.put({...req.result,enabled,times,second},'reminders')
  store.transaction.oncomplete=()=>checkReminder()
- const reg=await navigator.serviceWorker?.getRegistration()
- if(!reg)return
- if(!enabled)for(const n of await reg.getNotifications({tag:'fiorino-return'}))n.close()
- try{
-  if(enabled)await reg.periodicSync?.register('route-reminder',{minInterval:3600000})
-  else await reg.periodicSync?.unregister('route-reminder')
- }catch{}
+ store.transaction.onabort=()=>{loadReminders();notice('Não foi possível salvar os horários.')}
 }
-setInterval(checkReminder,30000)
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkReminder()})
+for(const field of [firstReminder,secondReminder,secondEnabled])field.onchange=storeReminders
+reminderSwitch.onchange=async()=>{
+ storeReminders()
+ try{
+  if(reminderSwitch.checked&&window.Notification?.permission==='default')await Notification.requestPermission()
+  updateReminderOptions()
+  const reg=await navigator.serviceWorker?.getRegistration()
+  if(!reg)return
+  if(!reminderSwitch.checked){
+   for(const n of await reg.getNotifications({tag:'fiorino-return'}))n.close()
+   await reg.periodicSync?.unregister('route-reminder')
+  }else if(window.Notification?.permission==='granted'){
+   await reg.periodicSync?.register('route-reminder',{minInterval:3600000})
+  }
+ }catch{}finally{checkReminder()}
+}
+prefs.addEventListener('close',checkReminder)

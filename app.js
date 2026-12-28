@@ -191,19 +191,13 @@ function report(full){
  const h=data.history,other=full?intervals(h,data.current):[]
  const current=startOf(at,unit)
  const {rows,gaps,stops,mine,others}=totals(h,other,unit,at)
- const previous=new Date(current)
- if(unit==='month')previous.setMonth(previous.getMonth()-1)
- else previous.setDate(previous.getDate()-(unit==='week'?7:1))
- const prior=totals(h,other,unit,+previous)
- const before={box:prior.stops,route:prior.rows.length,road:prior.mine,van:prior.others}
  const metrics=[['box','Entregas',stops],['route','Rotas',rows.length],['road','Meus km',mine]]
  if(full)metrics.push(['van','Km de outros',others])
  return `<div class="report">
  ${full?`<div class="periods">${[['day','Diário'],['week','Semanal'],['month','Mensal']].map(([key,name])=>`<button aria-pressed="${unit===key}" onclick="period='${key}';limit=15;render('history')">${name}</button>`).join('')}</div>`:''}
  ${full?`<div class="line"><h2>Resumo</h2><div class="period-picker"><span id="periodNotice">${periodWarning()}</span><button id="pickPeriod" aria-haspopup="dialog" onclick="openCalendar()">${icon('calendar')}<span>${periodLabel(current,unit)}</span>${icon('right')}</button></div></div>`:'<h2>Resumo de hoje</h2>'}
- <small class="comparison">Comparação com ${periodLabel(+previous,unit)}</small>
  <div class="metrics">${metrics.map(([key,label,value])=>{
- const content=`<i>${icon(key)}</i><span>${label}</span><strong>${value.toLocaleString('pt-BR')}</strong>${compareMetric(value,before[key])}`
+ const content=`<i>${icon(key)}</i><span>${label}</span><strong>${value.toLocaleString('pt-BR')}</strong>`
  return full?`<button class="metric" data-metric="${key}" aria-expanded="${chartKey===key}" aria-controls="historyChart" onclick="toggleChart('${key}')">${content}<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 13V9M8 13V3M13 13V6"/></svg></button>`:`<section class="metric">${content}</section>`
  }).join('')}</div>
  ${full?`<div id="historyChart">${chartView(chartKey,unit,at)}</div>`:''}
