@@ -21,6 +21,7 @@
   if(action==='start')for(const field of ['lat','lng','radius'])params.set(field,point[field])
   const link=document.createElement('a')
   link.href='intent://cerca?'+params+'#Intent;scheme=fiorinokm;package=br.local.fiorino.hibrido;end'
+  const attempt=request
   let left=false
   function hide(){if(document.hidden)left=true}
   document.addEventListener('visibilitychange',hide)
@@ -29,7 +30,7 @@
    document.removeEventListener('visibilitychange',hide)
    if(!left && !document.hidden){
     if(action==='locate'){
-     if(dialog.open && status.textContent==='Aguardando o Android…')browserPosition()
+     if(dialog.open && attempt===request)browserPosition()
      return
     }
     const msg='Se o Android não abriu, toque em Configurações → Localização da loja para tentar novamente.'
@@ -122,22 +123,33 @@
   if(key && sessionStorage.installedVersion!=='1.2.0'){
    localStorage.setItem('shopDraft',JSON.stringify({time:Date.now(),address:address.value,radius:radius.value,enabled:toggle.checked}))
    request++
+   const attempt=request
    status.textContent='Aguardando o Android…'
+   setTimeout(()=>{
+    if(dialog.open && attempt===request)browserPosition()
+   },30000)
    native('locate')
    return
   }
-  const id=++request
   browserPosition()
  }
  function browserPosition(){
+  const id=++request
   if(!navigator.geolocation){status.textContent='Localização indisponível neste navegador.';return}
   locate.textContent='Localizando…'
   status.textContent='Aguardando a posição do celular. Se solicitado, permita a localização.'
   let best=Infinity, pending=2
+  const timer=setTimeout(()=>{
+   if(id!==request)return
+   request++
+   locate.textContent='Minha posição'
+   if(best===Infinity)status.textContent='Sem resposta da localização. Tente novamente em um local aberto ou marque a loja no mapa.'
+  },27000)
   function failed(error){
    if(id!==request)return
-   pending--
-   if(error.code===1){
+   if(--pending===0)clearTimeout(timer)
+   if(error.code===1 && best===Infinity){
+    clearTimeout(timer)
     request++
     resetLocation()
     status.textContent='Localização bloqueada. No Android, permita a localização para Chrome e Diário da Fiorino. No Chrome, confira Configurações → Configurações do site → Localização para este site.'
@@ -148,7 +160,7 @@
   }
   function found({coords}){
    if(id!==request)return
-   pending--
+   if(--pending===0)clearTimeout(timer)
    locate.textContent='Minha posição'
    if(coords.accuracy>=best)return
    best=coords.accuracy
