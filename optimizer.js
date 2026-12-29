@@ -58,6 +58,18 @@ const routePlanner=(()=>{
  async function open(){
   const dialog=$('#planner'),r=data.current,names=places(r),points=lookup(names)
   if(dialog.open||r.active)return
+  const kmField=$('#k'),missingKm=!kmField.validity.valid,missingFuel=r.a.bars==null
+  const previous=data.history[0]?.b.k
+  const belowPrevious=!missingKm&&previous!=null&&Number(kmField.value)<Number(previous)
+  if(missingKm||missingFuel||belowPrevious){
+   const target=missingKm||belowPrevious?kmField:$('#gauge')
+   target.scrollIntoView({block:'center'})
+   if(target===kmField)kmField.focus({preventScroll:true})
+   notice(belowPrevious?'O hodômetro está abaixo da última chegada.':
+    missingKm&&missingFuel?'Informe o km inicial e selecione o nível de combustível antes de otimizar.':
+    missingKm?'Informe o km inicial antes de otimizar.':'Selecione o nível de combustível antes de otimizar.')
+   return
+  }
   const signature=JSON.stringify(points),abort=new AbortController()
   let map,layer
   dialog.innerHTML='<div class="line"><strong id="planTitle">Otimizar rota</strong><button class="plain" aria-label="Fechar" id="planClose">✕</button></div><div id="planBody" role="status">Calculando trajetos pelas ruas…</div><div id="planActions"></div>'
