@@ -37,7 +37,7 @@ async function exportMonth(button,at){
 
 function monthlyWorkbook({rows,gaps,stops,mine,others},monthName){
  const book=new ExcelJS.Workbook()
- book.creator='Diário da Fiorino'
+ book.creator='Rotas'
  const navy='FF192958',blue='FF354FD5',pale='FFEBF0FF',white='FFFFFFFF',ink='FF17284B'
  function sheet(name,widths,freeze){
   const ws=book.addWorksheet(name,{
@@ -46,7 +46,7 @@ function monthlyWorkbook({rows,gaps,stops,mine,others},monthName){
   })
   widths.forEach((width,i)=>ws.getColumn(i+1).width=width)
   ws.getRow(1).height=8
-  ws.headerFooter.oddFooter='&LDiário da Fiorino&R&P / &N'
+  ws.headerFooter.oddFooter='&LRotas&R&P / &N'
   return ws
  }
  function put(ws,y,x,value,bg=white,fg=ink,size=10,bold=false,align='left'){
@@ -89,7 +89,7 @@ function monthlyWorkbook({rows,gaps,stops,mine,others},monthName){
  extra.mergeCells(j,2,j,4)
  put(extra,j,2,'Total de km de outros',navy,white,11,true)
  put(extra,j,5,{formula:'SUM(E5:E'+(j-1)+')',result:others},navy,white,11,true,'right')
- band(main,2,'Diário da Fiorino  •  '+monthName)
+ band(main,2,'Rotas  •  '+monthName)
  headings(main,3,['Total de entregas','Meus km','Km de outros','Rotas'])
  band(main,5,'Visitas não contam como entrega. A data é a do retorno.',white,ink,10)
  band(main,6,'Os km são da rota completa e aparecem apenas na primeira linha de cada rota.',pale,ink,10)

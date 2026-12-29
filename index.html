@@ -1,13 +1,25 @@
 <!doctype html>
 <html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script src="native-link.js"></script><title>Diário da Fiorino</title><meta name="theme-color" content="#ffffff">
+<script src="native-link.js"></script><title>Rotas</title><meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="app.webmanifest"><link rel="icon" href="192.png"><link rel="apple-touch-icon" href="192.png"><link rel="stylesheet" href="leaflet.css"><link rel="stylesheet" href="style.css">
 <body>
 <aside class="sidebar"><div id="logo"></div><small>MENU</small><nav aria-label="Navegação"></nav></aside>
-<header><div id="mobile"></div><strong id="heading">Painel</strong><small id="status">Preparando…</small><button id="cloud" class="plain" title="Backup no Drive" aria-label="Backup no Drive" onclick="openPrefsPage('drivePanel')"><svg width="26" height="26" viewBox="-2 -2 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 19a5 5 0 0 1-1-9.9A7 7 0 0 1 18.5 8 5.5 5.5 0 0 1 18 19Z"/><path id="cloudMark"/></svg></button><button id="settings" title="Configurações" aria-label="Configurações" disabled><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M10 2h4l.6 2.7 2 .99 2.6-.9 2 3.46-2.05 1.86v3.78l2.05 1.86-2 3.46-2.6-.9-2 .99L14 22h-4l-.6-2.7-2-.99-2.6.9-2-3.46 2.05-1.86v-3.78L2.8 8.25l2-3.46 2.6.9 2-.99Z"/><circle cx="12" cy="12" r="3.3"/></svg></button></header>
+<header><div id="mobile"></div><strong id="heading">Painel</strong><small id="status">Preparando…</small><button id="openMenu" class="plain" aria-label="Abrir menu" aria-controls="mobileMenu" aria-haspopup="dialog" aria-expanded="false" disabled><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button></header>
 <div id="testBanner" hidden>Modo teste · Dados fictícios<button id="exitTest">Sair do teste</button></div>
-<div id="lateRoute" class="route-warning" role="status" hidden></div><main id="app"><div class="diary-loading" role="progressbar" aria-label="Abrindo diário"></div></main>
+<div id="lateRoute" class="route-warning" role="status" hidden></div><main id="app"><div class="diary-loading" role="progressbar" aria-label="Abrindo Rotas"></div></main>
 <dialog><form method="dialog"><button>Fechar</button></form><img alt="Foto ampliada do painel"></dialog>
+<dialog id="mobileMenu" aria-labelledby="menuTitle">
+<div class="line"><h2 id="menuTitle">Rotas</h2><button class="plain" id="closeMenu" aria-label="Fechar menu" autofocus>✕</button></div>
+<div id="menuOptions">
+<div class="managementTitle">Gerenciamento</div>
+<button type="button" disabled id="notificationsOpen" data-page="notifications" aria-haspopup="dialog" aria-controls="prefsPage"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 6-3 6-3 8h18c0-2-3-2-3-8M10 21h4"/></svg><span>Notificações</span></button>
+<button type="button" disabled id="drivePanelOpen" data-title="Backup no Google Drive" data-page="drivePanel" aria-haspopup="dialog" aria-controls="prefsPage"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12l4 8v7H2v-7zM2 12h6l2 3h4l2-3h6"/></svg><span>Backup</span><svg id="cloud" role="img" aria-label="Backup no Drive" width="26" height="26" viewBox="-2 -2 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 19a5 5 0 0 1-1-9.9A7 7 0 0 1 18.5 8 5.5 5.5 0 0 1 18 19Z"/><path id="cloudMark"/></svg></button>
+<button type="button" disabled id="trashSettingsOpen" data-page="trashSettings" aria-haspopup="dialog" aria-controls="prefsPage"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg><span>Lixeira</span><span id="trashCount">0</span></button>
+<div class="menuDivider"></div>
+<button id="settings" title="Configurações" aria-label="Configurações" disabled><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M10 2h4l.6 2.7 2 .99 2.6-.9 2 3.46-2.05 1.86v3.78l2.05 1.86-2 3.46-2.6-.9-2 .99L14 22h-4l-.6-2.7-2-.99-2.6.9-2-3.46 2.05-1.86v-3.78L2.8 8.25l2-3.46 2.6.9 2-.99Z"/><circle cx="12" cy="12" r="3.3"/></svg><span>Configurações</span></button>
+<div id="menuVersion">Rotas · v1.6.5</div>
+</div>
+</dialog>
 <dialog id="preferences" aria-labelledby="prefsTitle">
 <div class="line prefs-heading">
 <h2 id="prefsTitle">Configurações</h2><button class="plain" aria-label="Fechar configurações" id="closePrefs">✕</button></div>
@@ -17,11 +29,8 @@
 <label class="setting"><span>Vibração<small>Ao ajustar o hodômetro e o combustível.</small></span><input role="switch" type="checkbox" id="vibrate"></label>
 <h3 class="prefs-section">Rotas</h3>
 <label class="setting"><span>Exigir foto do painel<small>Mostrar a câmera e exigir uma foto na saída e outra no retorno.</small></span><input role="switch" type="checkbox" id="requirePhoto"></label>
-<button class="prefs-link" type="button" id="notificationsOpen" data-page="notifications" aria-haspopup="dialog" aria-controls="prefsPage"><span>Notificações</span></button>
+
 <button class="prefs-link" type="button" id="storeEditorOpen" data-page="storeEditor" aria-haspopup="dialog" aria-controls="prefsPage"><span>Localização da loja</span></button>
-<h3 class="prefs-section">Dados</h3>
-<button class="prefs-link" type="button" id="trashSettingsOpen" data-page="trashSettings" aria-haspopup="dialog" aria-controls="prefsPage"><span>Lixeira</span><span id="trashCount">0</span></button>
-<button class="prefs-link" type="button" id="drivePanelOpen" data-page="drivePanel" aria-haspopup="dialog" aria-controls="prefsPage"><span>Backup no Google Drive</span></button>
 <h3 class="prefs-section">Sistema</h3>
 <button class="prefs-link" type="button" id="developerOpen" data-page="developerPrefs" aria-haspopup="dialog" aria-controls="prefsPage"><span>Desenvolvedor</span></button>
 <button class="prefs-link" type="button" id="androidInstallOpen" data-page="androidInstall" aria-haspopup="dialog" aria-controls="prefsPage"><span>Aplicativo Android</span></button>
@@ -79,7 +88,7 @@
 <div id="androidInstallPage" hidden>
 <div id="androidInstall">
  <small id="apkVersion">Versão 1.6.3 · Android 9 ou superior</small>
- <a href="/Fiorino.apk" download="Fiorino.apk" id="apkDownload"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Baixar APK</a>
+ <a href="/Fiorino.apk" download="Rotas.apk" id="apkDownload"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Baixar APK</a>
  <small>Abra o app com internet na primeira vez. Confira o histórico e a conexão com o Drive antes de remover o atalho antigo.</small>
  <button type="button" id="reloadVersion" hidden>Aplicar atualização do site</button>
 </div>
@@ -87,7 +96,7 @@
 <div id="developerPrefs" hidden>
 <label class="setting"><span>Modo teste<small>Explore rotas e entregas fictícias. Desative para voltar aos seus registros.</small></span><input role="switch" type="checkbox" id="testMode"></label>
 <div id="nativePanel" hidden>
-<strong>Diário no Android</strong>
+<strong>Rotas no Android</strong>
 <small id="nativeState" role="status">Conectando ao banco do aparelho…</small>
 <div class="line"><button id="testNative">Testar notificação</button><button id="retryNative">Sincronizar</button></div>
 </div>

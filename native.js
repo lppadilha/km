@@ -41,7 +41,7 @@ const androidDiary=(()=>{
    try{const msg=JSON.parse(event.data);pending.get(msg.id)?.(msg)}catch{}
   }
   connected()
-  if(!ready)status('Android conectado. Lendo o diário…')
+  if(!ready)status('Android conectado. Lendo os registros…')
   if(booted&&!ready)initialize()
  }
  nativeLink.listen(adopt,message=>{
@@ -120,7 +120,7 @@ const androidDiary=(()=>{
   Object.keys(images).forEach(name=>known.add(name))
  }
  async function recover(head){
-  status('Recuperando o diário do Android…')
+  status('Recuperando os registros do Android…')
   let raw=''
   for(let part=0;part<head.count;part++)raw+=await call('read',{name:head.name,part})
   const {diary,images,options,requirePhoto:required,vibrate}=JSON.parse(raw)
@@ -175,7 +175,7 @@ const androidDiary=(()=>{
    status('Banco Android sincronizado · '+latest.history.length+' rotas concluídas')
   }catch(error){
    dirty=true
-   status(error.message==='conflict'?'Outro diário foi salvo. Reabra o app para conferir.':'Gravação pendente no Android. Cópia mantida no navegador.')
+   status(error.message==='conflict'?'Outra versão dos dados foi salva. Reabra o app para conferir.':'Gravação pendente no Android. Cópia mantida no navegador.')
   }finally{running=false}
  }
  function freezeEntry(entry){
@@ -235,7 +235,7 @@ const androidDiary=(()=>{
    clock=Math.max(clock,base)
    let local=await read('diary')
    if(base && (!local || (local.nativeRevision && local.nativeRevision<base))){
-    if(booted){status('Diário encontrado no Android. Reabra o app para recuperar.');return}
+    if(booted){status('Registros encontrados no Android. Reabra o app para recuperar.');return}
     local=await recover(head)
    }
    if(base && local && !local.nativeRevision){status('Dois históricos encontrados. Banco Android preservado.');return}

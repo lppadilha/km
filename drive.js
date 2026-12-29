@@ -9,6 +9,7 @@ const driveBackup=(()=>{
   if(button.dataset.state===state&&button.title===label)return
   button.dataset.state=state
   button.title=label
+  el('drivePanelOpen').title=label
   button.setAttribute('aria-label',label)
   el('cloudMark').setAttribute('d',({ok:'M8.5 13l2.5 2.5 5-5',error:'M12 9v4m0 3h.01',pending:'M12 9v4l3 1',sending:'M12 16V9m-3 3 3-3 3 3'})[state]||'')
  }
@@ -66,7 +67,7 @@ const driveBackup=(()=>{
   const view=new p.DocsView(p.ViewId.FOLDERS).setIncludeFolders(true).setSelectFolderEnabled(true).setMimeTypes('application/vnd.google-apps.folder')
   const returnTop=pageOrigin?prefsTop:null
   const picker=await new Promise(resolve=>{
-   const ui=new p.PickerBuilder().setTitle('Escolha a pasta do Diário da Fiorino').setLocale('pt-BR').setAppId(appId)
+   const ui=new p.PickerBuilder().setTitle('Escolha a pasta do app Rotas').setLocale('pt-BR').setAppId(appId)
     .setDeveloperKey(key).setOAuthToken(token).addView(view).setCallback(event=>{
      if(event.action===p.Action.PICKED)resolve(event.docs[0])
      if(event.action===p.Action.CANCEL)resolve(null)
@@ -128,7 +129,7 @@ const driveBackup=(()=>{
   return copy
  }
  async function upload(token,folder,day,records,id){
-  const meta={name:'Fiorino-'+day+'.json',mimeType:'application/json',appProperties:{diario:'v2',day}}
+  const meta={name:'Rotas-'+day+'.json',mimeType:'application/json',appProperties:{diario:'v2',day}}
   if(!id)meta.parents=[folder]
   const endpoint='https://www.googleapis.com/upload/drive/v3/files'+(id?'/'+encodeURIComponent(id):'')+'?uploadType=resumable'
   const start=await request(endpoint,{method:id?'PATCH':'POST',headers:{...bearer(token),'Content-Type':'application/json','X-Upload-Content-Type':'application/json'},body:JSON.stringify(meta)})

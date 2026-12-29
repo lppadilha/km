@@ -63,7 +63,7 @@ public final class RouteAlarm extends BroadcastReceiver {
         PendingIntent open=PendingIntent.getActivity(c,test?73:72,intent,PendingIntent.FLAG_IMMUTABLE);
         Notification.Builder n=new Notification.Builder(c,CHANNEL).setSmallIcon(R.drawable.ic_route)
                 .setContentTitle(test?"Teste de notificação":"Rota ainda aberta")
-                .setContentText(test?"Os avisos do Diário da Fiorino estão ativos.":"Já voltou à loja? Registre a chegada.")
+                .setContentText(test?"Os avisos do app Rotas estão ativos.":"Já voltou à loja? Registre a chegada.")
                 .setAutoCancel(true).setContentIntent(open).setVisibility(Notification.VISIBILITY_PRIVATE);
         if(!test)n.addAction(new Notification.Action.Builder(null,"Registrar chegada",open).build());
         manager(c).notify(store?81:test?73:72,n.build());

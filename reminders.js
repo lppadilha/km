@@ -31,7 +31,7 @@ async function notifyOpenRoute(reg){
   const key=route.a.t+'-'+due
   if(options.last===key)return
   const time=new Date(route.a.t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})
-  await reg.showNotification('Rota ainda aberta',{body:'Saída em '+time+'. Já voltou? Registre o retorno da Fiorino.',tag:'fiorino-return',icon:'192.png'})
+  await reg.showNotification('Rota ainda aberta',{body:'Saída em '+time+'. Já voltou? Registre o retorno.',tag:'fiorino-return',icon:'192.png'})
   const store=db.transaction('routes','readwrite').objectStore('routes')
   const req=store.get('reminders')
   req.onsuccess=()=>{if(req.result?.enabled)store.put({...req.result,last:key},'reminders')}

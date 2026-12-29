@@ -92,7 +92,7 @@ function editClient(client,directory,refresh){
  <label for="clientName">Nome do cliente</label>
  <input id="clientName" autocomplete="off" autocorrect="off" spellcheck="false" required>
  <p id="clientConflict" role="status"></p>
- <div class="line"><label class="delivery-label" for="clientCoords">Endereço de entrega</label><button class="plain" type="button" id="pasteCoords">Colar</button></div>
+ <label class="delivery-label" for="clientCoords">Endereço de entrega</label>
  <input id="clientCoords" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="-23.55052, -46.63331 ou link do Maps">
  <div id="clientMap" aria-label="Mapa do endereço de entrega"></div>
  <small id="clientHint" role="status"></small>
@@ -183,17 +183,6 @@ function editClient(client,directory,refresh){
  }
  dialog.onclose=()=>{dispose();dialog.replaceChildren()}
  dialog.querySelectorAll('[type=button]').forEach(b=>b.onclick=()=>dialog.close())
- $('#pasteCoords').onclick=async()=>{
-  const id=revision
-  try{
-   const text=await navigator.clipboard.readText()
-   if(id!==revision||!coords.isConnected)return
-   if(text.trim())return pastePoint(text)
-  }catch{}
-  coords.focus()
-  coords.select()
-  hint.textContent='Toque e segure no campo e escolha Colar.'
- }
  if(creating)suggestStops(input,directory,c=>{
   dispose()
   editClient(c,directory,refresh)

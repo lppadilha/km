@@ -66,19 +66,21 @@ function openDiary(test,initial=false){
 const prefs=document.getElementById('preferences')
 const prefsPage=document.getElementById('prefsPage')
 const backPrefs=document.getElementById('backPrefs')
-const pageButtons=[...prefs.querySelectorAll('[data-page]')]
+const pageButtons=[...document.querySelectorAll('#mainPrefs [data-page],#menuOptions [data-page]')]
 let pageOrigin,prefsTop=0
 function openPrefsPage(id){
  const button=pageButtons.find(el=>el.dataset.page===id)
  const target=document.getElementById(id+'Page')||document.getElementById(id)
  if(!button||!target)return
- pageOrigin=prefs.open?button:null
+ pageOrigin=prefs.open||mobileMenu.open?button:null
+ backPrefs.setAttribute('aria-label',mobileMenu.open?'Voltar ao menu':'Voltar às configurações')
+ if(mobileMenu.open)mobileMenu.close()
  if(prefs.open){
   prefsTop=prefs.scrollTop
   prefs.close()
  }
  backPrefs.hidden=!pageOrigin
- document.getElementById('prefsPageTitle').textContent=button.firstElementChild.textContent
+ document.getElementById('prefsPageTitle').textContent=button.dataset.title||button.querySelector('span').textContent
  for(const child of document.getElementById('prefsBody').children)child.hidden=child!==target
  if(id==='trashSettings')refreshTrash()
  if(!prefsPage.open)prefsPage.showModal()
@@ -94,14 +96,43 @@ function closePreferences(){
 document.getElementById('closePage').onclick=closePreferences
 prefsPage.addEventListener('close',()=>{
  if(prefsPage.open)return
- if(pageOrigin){
+ if(pageOrigin&&menuOptions.contains(pageOrigin)){
+  if(mobileLayout.matches)showMenu()
+  pageOrigin.focus({preventScroll:true})
+ }else if(pageOrigin){
   prefs.showModal()
   prefs.scrollTop=prefsTop
   pageOrigin.focus({preventScroll:true})
  }
  pageOrigin=null
 })
-document.getElementById('settings').onclick=()=>{refreshTrash();prefs.showModal()}
+const mobileMenu=document.getElementById('mobileMenu')
+const menuTrigger=document.getElementById('openMenu')
+const settingsButton=document.getElementById('settings')
+const mobileLayout=matchMedia('(max-width:1060px)')
+const menuOptions=document.getElementById('menuOptions')
+function positionMenu(){
+ if(!mobileLayout.matches&&mobileMenu.open)mobileMenu.close()
+ const host=mobileLayout.matches?mobileMenu:document.querySelector('.sidebar')
+ if(menuOptions.parentElement!==host)host.append(menuOptions)
+}
+positionMenu()
+mobileLayout.addEventListener('change',positionMenu)
+menuTrigger.onclick=showMenu
+function showMenu(){
+ mobileMenu.showModal()
+ menuTrigger.setAttribute('aria-expanded','true')
+}
+mobileMenu.onclose=()=>menuTrigger.setAttribute('aria-expanded','false')
+document.getElementById('closeMenu').onclick=()=>mobileMenu.close()
+mobileMenu.onclick=e=>{
+ if(e.target===mobileMenu&&e.clientX<mobileMenu.getBoundingClientRect().left)mobileMenu.close()
+}
+settingsButton.onclick=()=>{
+ if(mobileMenu.open)mobileMenu.close()
+ refreshTrash()
+ prefs.showModal()
+}
 document.getElementById('donePrefs').onclick=document.getElementById('closePrefs').onclick=()=>prefs.close()
 document.getElementById('testMode').onchange=e=>{
  closePreferences()
@@ -126,6 +157,7 @@ if(launchParams.get('android')==='1'||document.referrer.startsWith('android-app:
 }
 if(sessionStorage.getItem('apkLaunch')==='1'){
  const installed=sessionStorage.getItem('installedVersion')
+ if(installed)document.getElementById('menuVersion').textContent='Rotas · v'+installed.replace('-debug',' · Teste')
  const label=document.getElementById('apkVersion')
  const available=label.textContent.match(/\d+\.\d+\.\d+/)?.[0]
  label.textContent=installed?'Versão desta sessão · '+installed:'Versão da sessão não informada'

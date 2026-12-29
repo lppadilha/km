@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = 'Diário da Fiorino'
+rootProject.name = 'Rotas'
 include ':app'

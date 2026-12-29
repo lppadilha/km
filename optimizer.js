@@ -95,9 +95,9 @@ const routePlanner=(()=>{
   }catch(error){
    if(abort.signal.aborted||!dialog.open)return
    const messages={
-    denied:'No Android, abra as permissões do Diário da Fiorino e permita a localização durante o uso.',
+    denied:'No Android, abra as permissões do app Rotas e permita a localização durante o uso.',
     gpsOff:'Ative a localização do celular e tente novamente.',
-    offline:'Sem conexão com o APK. Feche o app e abra pelo ícone do Diário.',
+    offline:'Sem conexão com o APK. Feche o app e abra pelo ícone do Rotas.',
     busy:'Aguarde a operação atual do Android e tente novamente.',
     cancel:'Consulta de localização cancelada.'
    }

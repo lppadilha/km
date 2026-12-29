@@ -3,7 +3,12 @@ let db,data,urls=[],limit=15
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 const clockFormat=new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
 const date=p=>clockFormat.format(p.t),km=v=>Number(v).toLocaleString('pt-BR')+' km'
-const draft=()=>({route:'',a:{},b:{}})
+const fiorino={name:'Fiat Fiorino',plate:'RUH0E83'}
+const draft=()=>({route:'',a:{},b:{},vehicle:{...fiorino}})
+function vehicleLabel(r){
+ const {name,plate}=r.vehicle||fiorino
+ return esc(name)+' · '+esc(plate)
+}
 const places=r=>r.route.split(/\r?\n/).map(s=>s.trim()).filter(Boolean)
 // Preserve the original classification of completed stops, even after a client changes.
 function visitFlags(names,original){
@@ -76,7 +81,7 @@ function icon(key){
       </svg>`
  return `<svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[key]}"/></svg>`
 }
-const brand='<div class="brand"><i>'+icon('van')+'</i>Diário da Fiorino</div>'
+const brand='<div class="brand"><i>'+icon('van')+'</i>Rotas</div>'
 $('#logo').innerHTML=brand
 $('#mobile').innerHTML=brand
 function theme(dark){
@@ -320,13 +325,30 @@ function bindKm(odometer,commit){
  bindFilteredInput(odometer,text=>text.replace(/\D/g,'').slice(0,7),commit,false)
 }
 
-function suggestStops(field,directory,onSelect){
+function suggestStops(field,directory,onSelect,preview){
  let rankedClients
  const list=document.createElement('div')
  list.className='suggestions'
  list.setAttribute('aria-label','Clientes frequentes')
  field.after(list)
- const clear=()=>list.replaceChildren()
+ let completion
+ function clear(){
+  list.replaceChildren()
+  if(completion)preview(null)
+  completion=null
+ }
+ function accept(e){
+  if(!completion||e.isComposing||!e.cancelable||field.selectionStart!==completion.end||
+     field.selectionEnd!==completion.end||field.value!==completion.value)return
+  e.preventDefault()
+  completion.option.click()
+ }
+ if(preview)field.addEventListener('selectionchange',()=>{
+  if(completion&&(field.selectionStart!==completion.end||field.selectionEnd!==completion.end))clear()
+ })
+ if(preview)field.addEventListener('beforeinput',e=>{
+  if(e.inputType==='insertLineBreak'||e.inputType==='insertParagraph')accept(e)
+ })
  function update(){
   clear()
   const pos=field.selectionStart
@@ -337,6 +359,8 @@ function suggestStops(field,directory,onSelect){
   const query=clientSearchKey(field.value.slice(start,lineEnd))
   if(!query)return
   rankedClients??=[...(directory||clientDirectory()).values()].sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name,'pt-BR'))
+  const inline=preview&&pos===lineEnd&&document.activeElement===field&&
+   !rankedClients.some(c=>c.search===query)
   let candidates=rankedClients
   if(onSelect){
    const exact=[],prefix=[],similar=[],other=[]
@@ -360,11 +384,18 @@ function suggestStops(field,directory,onSelect){
    option.onpointerdown=e=>e.preventDefault()
    option.onclick=()=>{
     if(onSelect)return onSelect(c)
-    const emptyNext=end>=0&&(end+1===field.value.length||field.value[end+1]==='\n')
-    field.setRangeText(c.name+'\n',start,lineEnd+(emptyNext?1:0),'end')
+    // Reuse the existing line break when editing an earlier stop.
+    field.setRangeText(c.name+'\n',start,lineEnd+(end>=0?1:0),'end')
     field.focus({preventScroll:true})
     field.dispatchEvent(new Event('input',{bubbles:true}))
     clear()
+   }
+   if(inline&&!list.childElementCount){
+    const typed=field.value.slice(start,lineEnd).trimStart()
+    if(c.search.startsWith(clientSearchKey(typed))&&typed===typed.trimEnd()){
+     completion={option,end:lineEnd,value:field.value}
+     preview({line:field.value.slice(0,start).split('\n').length-1,suffix:c.name.slice(query.length)})
+    }
    }
    list.append(option)
    if(list.childElementCount===4)break
@@ -372,6 +403,7 @@ function suggestStops(field,directory,onSelect){
  }
  for(const event of ['input','click','focus'])field.addEventListener(event,update)
  field.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey)accept(e)
   if(e.key==='Escape')clear()
   if(e.key==='ArrowDown'&&list.firstChild){e.preventDefault();list.firstChild.focus()}
  })
@@ -436,23 +468,31 @@ function editRoute(index){
  }
 }
 
-// Textareas cannot style individual lines. Mirror only mixed/visit routes.
+// Keep the preview outside the field value until the user accepts it.
 function bindStops(field,r,original=null){
  const mirror=field.previousElementSibling
+ let ghost
  function syncScroll(){
   mirror.scrollTop=field.scrollTop
  }
  function highlight(){
   const flags=original?r.visits:visitFlags(places(r))
-  const active=!!flags?.includes(true)
-  field.classList.toggle('has-visits',active)
+  const active=!!ghost||!!flags?.includes(true)
+  field.classList.toggle('mirrored',active)
   mirror.hidden=!active
   if(!active)return
   let i=0
-  mirror.replaceChildren(...field.value.split('\n').map(line=>{
+  mirror.replaceChildren(...field.value.split('\n').map((line,index)=>{
    const span=document.createElement('span')
-   if(line.trim()&&flags[i++])span.className='visit-stop'
-   span.textContent=line+'\n'
+   if(line.trim()&&flags?.[i++])span.className='visit-stop'
+   span.textContent=line
+   if(ghost?.line===index){
+    const hint=document.createElement('span')
+    hint.className='stop-completion'
+    hint.textContent=ghost.suffix
+    span.append(hint)
+   }
+   span.append('\n')
    return span
   }),document.createTextNode('\u200b'))
   syncScroll()
@@ -473,7 +513,7 @@ function bindStops(field,r,original=null){
   $('#counter').textContent=deliveries(count(r))
   if(!original)save()
  })
- suggestStops(field)
+ suggestStops(field,null,null,value=>{ghost=value;highlight()})
  watchDuplicates(field)
 }
 function stops(r,editing=false){return `<section><div class="line"><label for="route">${icon('pin')}Destinos</label><b id="counter">${deliveries(count(r))}</b></div><div class="stop-editor"><div class="stop-mirror" aria-hidden="true" hidden></div><textarea id="route" autocorrect="off" autocomplete="off" spellcheck="false" autocapitalize="off">${esc(r.route)}</textarea></div><small>Um destino por linha. ${editing?'Salve para confirmar as alterações.':r.active?'Remova os locais que não visitou.':'A lista é salva automaticamente.'}</small>${editing?'':'<button id="optimize" type="button" onclick="routePlanner.open()">'+icon('pin')+'Otimizar rota</button>'}${!editing&&r.active?'<div id="planLinks">'+routePlanner.navigation(r)+'</div>':''}</section>`}
@@ -502,7 +542,7 @@ function destinationList(item,compact=false){
 }
 function routeRow(item){
  const index=data.history.indexOf(item)
- return `<button class="row" data-record="${index}" onclick="render(${index})"><i>${icon('route')}</i><span><b>${destinationList(item,true)}</b><small>${date(item.a)} · ${deliveries(count(item))}</small></span><strong>${km(item.b.k-item.a.k)}<small>${esc(routeDuration(item))}</small></strong>${icon('right')}</button>`
+ return `<button class="row" data-record="${index}" onclick="render(${index})"><i>${icon('route')}</i><span><b>${destinationList(item,true)}</b><small>${date(item.a)} · ${deliveries(count(item))}</small><small>${vehicleLabel(item)}</small></span><strong>${km(item.b.k-item.a.k)}<small>${esc(routeDuration(item))}</small></strong>${icon('right')}</button>`
 }
 function routeOptions(row){
  const item=data.history[Number(row.dataset.record)]
@@ -511,7 +551,7 @@ function routeOptions(row){
  menu.id='routeOptions'
  menu.setAttribute('aria-labelledby','routeOptionsTitle')
  menu.innerHTML=`<div class="line"><h2 id="routeOptionsTitle">Opções da rota</h2><button class="plain" aria-label="Fechar">✕</button></div>
- <small>${date(item.a)} · ${km(item.b.k-item.a.k)}</small><p>${destinationList(item,true)}</p>
+ <small>${date(item.a)} · ${km(item.b.k-item.a.k)}<br>${vehicleLabel(item)}</small><p>${destinationList(item,true)}</p>
  <button data-action="edit">${icon('pencil')}Editar rota</button>
  <button class="danger" data-action="delete">Excluir rota</button>`
  menu.onclose=()=>menu.remove()
@@ -583,11 +623,25 @@ function routes(h,full){
  ${h.length?(full?h.slice(0,limit):h).map(routeRow).join(''):`<div class="empty"><i>${icon('route')}</i><b>Nenhuma rota concluída${full?' no período':' hoje'}</b><small>Ao registrar o retorno, sua rota aparecerá aqui.</small></div>`}
  ${full&&h.length>limit?`<button style="overflow-anchor:none" onclick="showMoreRoutes(this)">Mostrar mais</button>`:''}</section>`
 }
+let elapsedTimer
+function updateElapsed(){
+ clearTimeout(elapsedTimer)
+ const clock=$('#tripElapsed')
+ if(!clock||document.hidden||!data.current.active)return
+ const elapsed=Math.max(0,Date.now()-data.current.a.t)
+ const minutes=Math.floor(elapsed/60000)
+ clock.textContent=String(Math.floor(minutes/60)).padStart(2,'0')+'h '+String(minutes%60).padStart(2,'0')+'min'
+ elapsedTimer=setTimeout(updateElapsed,60000-elapsed%60000)
+}
 function home(r,h,last){
- return `<section class="hero ${r.active?'returning':''}"><div class="state">${r.active?'Em andamento':'Disponível'}</div>
- <h1>${r.active?'Rota em andamento':'Fiat Fiorino'}</h1>
+ const vehicle=r.vehicle||fiorino
+ return `<section class="hero ${r.active?'returning':''}">
+ ${r.active?'<div class="trip-status"><div class="state">Em andamento</div><strong id="tripElapsed" role="timer" aria-label="Tempo de rota"></strong></div>':'<div class="state">Disponível</div>'}
+ <h1>${esc(vehicle.name)}</h1>
+ <div class="route-vehicle">${esc(vehicle.plate)}</div>
  <p>${r.active?info(r.a)+'<br>Saída em '+date(r.a):last?'Último retorno · '+km(last.b.k)+'<br>'+date(last.b):'Pronto para a próxima entrega?'}</p>
- <button class="primary" onclick="render('form')">${icon(r.active?'return':'plus')}${r.active?'Registrar retorno':r.a.t||r.a.k?'Continuar saída':'Registrar saída'}</button></section>
+ ${r.active?`<button class="open-trip" aria-label="Abrir rota em andamento" onclick="render('form')">${icon('right')}</button>`:
+ `<button class="primary" onclick="render('form')">${icon('plus')}${r.a.t||r.a.k?'Continuar saída':'Registrar saída'}</button>`}</section>
  ${r.active&&r.a.file?'<section><h2>Painel na saída</h2>'+photo(r.a)+'</section>':''}
  <div id="today">${report(false)}</div>`
 }
@@ -600,7 +654,7 @@ requirePhoto.onchange=()=>{
 }
 function form(r,p,last){
  return `<form id="record" class="${r.active?'arrival':'departure'}">
- <div class="stage"><i>${icon(r.active?'return':'go')}</i><div><h1>${r.active?'Registrar retorno':'Registrar saída'}</h1><small>${r.active?'Saída com '+info(r.a):last?'Último retorno com '+info(last.b):'Início de uma nova rota'}</small></div><b>${r.active?'2 de 2':'1 de 2'}</b></div>
+ <div class="stage"><i>${icon(r.active?'return':'go')}</i><div><h1>${r.active?'Registrar retorno':'Registrar saída'}</h1><small class="stage-vehicle">${vehicleLabel(r)}</small><small>${r.active?'Saída com '+info(r.a):last?'Último retorno com '+info(last.b):'Início de uma nova rota'}</small></div><b>${r.active?'2 de 2':'1 de 2'}</b></div>
  <div class="formgrid"><section class="panel"><div id="photoPanel" ${requirePhoto.checked||p.file?'':'hidden'}><h2>${icon('camera')}Painel ${r.active?'na chegada':'na saída'}</h2><div id="picture">${photo(p)}</div>
  <div class="uploads" ${requirePhoto.checked?'':'hidden'}><button type="button" id="openNativeCamera">${icon('camera')}Abrir câmera</button><input type="file" accept="image/*" capture="environment" id="camera" hidden>
  <button type="button" onclick="$('#file').click()">${icon('photo')}Escolher foto</button><input type="file" accept="image/*" id="file" hidden></div>
@@ -615,7 +669,7 @@ function form(r,p,last){
 }
 function detail(item){
  return `<div class="line"><button class="plain" onclick="render('history')">${icon('back')} Histórico</button><button onclick="editRoute(${data.history.indexOf(item)})">Editar rota</button></div>
- <section><div class="line"><div><h1>${km(item.b.k-item.a.k)}</h1><small>${esc(routeDuration(item))}</small></div><b id="counter">${deliveries(count(item))}</b></div><p>${fuel(item)}<br>${gap(item)}</p><h2>${icon('pin')}Destinos</h2><div class="note">${destinationList(item)}</div></section><div class="grid">${['a','b'].map(s=>`<section><h2>${icon(s==='a'?'go':'return')}${s==='a'?'Saída':'Retorno'}</h2>${info(item[s])}${photo(item[s])}</section>`).join('')}</div>${recordActions(item)}`
+ <section><div class="line"><div><h1>${km(item.b.k-item.a.k)}</h1><small>${esc(routeDuration(item))}</small></div><b id="counter">${deliveries(count(item))}</b></div><p class="route-vehicle">${icon('van')}${vehicleLabel(item)}</p><p>${fuel(item)}<br>${gap(item)}</p><h2>${icon('pin')}Destinos</h2><div class="note">${destinationList(item)}</div></section><div class="grid">${['a','b'].map(s=>`<section><h2>${icon(s==='a'?'go':'return')}${s==='a'?'Saída':'Retorno'}</h2>${info(item[s])}${photo(item[s])}</section>`).join('')}</div>${recordActions(item)}`
 }
 function render(page='home'){
  releasePhotos()
@@ -624,6 +678,7 @@ function render(page='home'){
  nav(page,r.active)
  checkReminder()
  app.innerHTML=(page==='clients'?clientsPage():page==='history'?report(true):page==='home'?home(r,h,last):page==='form'?form(r,p,last):detail(h[page]))+'<footer><small>Dados locais. Mantenha o backup do Drive atualizado.</small></footer>'
+ updateElapsed()
  if(page==='clients')bindClients()
  if(page==='history'&&chartKey)inspectBar($('#historyChart .bucket[aria-pressed=true]'))
  scrollTo(0,0)
@@ -721,6 +776,7 @@ function render(page='home'){
  if(!r.active&&last)r.gap=p.k-last.b.k
  lock(true)
  const old=structuredClone(data),finish=r.active
+ r.vehicle??={...fiorino}
  if(!p.file)p.t=stamp
  if(finish){
   if(r.editedAt)r.editedAt=Math.max(Date.now(),r.editedAt+1)
@@ -753,5 +809,5 @@ function scheduleDay(){
  next.setHours(24,0,0,0)
  setTimeout(()=>{refreshToday();scheduleDay()},Math.max(1000,next-Date.now()+100))
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshToday()})
+document.addEventListener('visibilitychange',()=>{updateElapsed();if(!document.hidden)refreshToday()})
 scheduleDay()
