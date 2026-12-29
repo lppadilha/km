@@ -2,6 +2,11 @@ const assert=require('node:assert/strict'),fs=require('fs'),vm=require('vm')
 const els={},radii=[],calls=[],localStorage={getItem(key){return this[key]}}
 function element(id){return els[id]??={value:'',prepend(){},querySelector:element}}
 const storeLocation=require('../../store-location')
+for(const raw of ['-15.667, -55.988','\u200e−15.667,\u00a0-55.988\u200b','(-15.667, -55.988)','-15,667; -55,988','-15.667 -55.988','https://maps.google.com/?q=-15.667%2C-55.988','https://www.google.com/maps/dir//-15.667,-55.988/']){
+ assert.deepEqual(storeLocation(raw),{lat:-15.667,lng:-55.988})
+}
+assert.deepEqual(storeLocation('23°30\'00"S 46°36\'00"W'),{lat:-23.5,lng:-46.6})
+for(const bad of ['-91, -55','-12,181','1,2,3,4,5','https://maps.app.goo.gl.example.org/test'])assert.equal(storeLocation(bad),undefined)
 for(const url of ['https://www.google.com/maps/place/test/@1,2,17z/data=!3d-23.5!4d-46.6','https://maps.google.com/?q=-23.5%2C-46.6','https://www.google.com/maps/search/?api=1&query=-23.5,-46.6','https://www.google.com/maps/place/-23.5,+-46.6/'])assert.deepEqual(storeLocation(url),{lat:-23.5,lng:-46.6})
 assert.equal(storeLocation('https://maps.app.goo.gl/test?g_st=abc').short,'https://maps.app.goo.gl/test')
 assert.equal(storeLocation('https://example.org/?q=1,2'),undefined)

@@ -92,8 +92,8 @@ function editClient(client,directory,refresh){
  <label for="clientName">Nome do cliente</label>
  <input id="clientName" autocomplete="off" autocorrect="off" spellcheck="false" required autofocus>
  <p id="clientConflict" role="status"></p>
- <label class="delivery-label" for="clientCoords">Endereço de entrega</label>
- <input id="clientCoords" autocomplete="off" spellcheck="false" placeholder="Coordenadas ou link do Google Maps">
+ <div class="line"><label class="delivery-label" for="clientCoords">Endereço de entrega</label><button class="plain" type="button" id="pasteCoords">Colar</button></div>
+ <input id="clientCoords" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="-23.55052, -46.63331 ou link do Maps">
  <div id="clientMap" aria-label="Mapa do endereço de entrega"></div>
  <small id="clientHint" role="status"></small>
  <label class="setting" for="clientDelivery"><span>Contar como entrega<small>Desative para registrar apenas a visita e os quilômetros da rota.</small></span><input type="checkbox" role="switch" id="clientDelivery"></label>
@@ -140,7 +140,19 @@ function editClient(client,directory,refresh){
  }
  const help='Cole as coordenadas ou um link do Google Maps, ou toque no mapa.'
  hint.textContent=point?'Endereço salvo. Arraste o pin para ajustar.':help
- coords.oninput=async()=>{
+ function pastePoint(text){
+  coords.value=text.trim().replace(/[\r\n]+/g,' ')
+  return coords.oninput()
+ }
+ coords.onpaste=e=>{
+  const text=e.clipboardData?.getData('text/plain')
+  if(!text)return
+  e.preventDefault()
+  pastePoint(text)
+ }
+ coords.oninput=async event=>{
+  // Algumas teclas da área de transferência do Android inserem o texto sem disparar paste.
+  if(event?.data?.length>5&&storeLocation(event.data))coords.value=event.data
   const id=++revision
   point=null
   if(pin){pin.remove();pin=null}
@@ -151,13 +163,17 @@ function editClient(client,directory,refresh){
    hint.textContent='Abrindo link do Google Maps…'
    p=await resolveMapPin(p)
    if(id!==revision)return
+   if(!p){
+    hint.textContent='Não consegui abrir o link curto. Confira a internet ou cole as coordenadas do pin.'
+    return
+   }
   }
   if(!Number.isFinite(p?.lat)||!Number.isFinite(p.lng)||Math.abs(p.lat)>90||Math.abs(p.lng)>180){
-   hint.textContent=raw.trim()?'Ponto inválido. Confira o link ou cole as coordenadas.':help
+   hint.textContent=!raw.trim()?help:/https?:/i.test(raw)?'Não encontrei coordenadas no link. Marque o ponto no mapa ou cole a latitude e a longitude.':'Use latitude e longitude, por exemplo -23.55052, -46.63331.'
    return
   }
   choose(p,true)
-  if(!raw.trim().startsWith('https:'))coords.value=raw
+  if(event&&coords===document.activeElement&&!/https:/i.test(raw))coords.value=raw
  }
  bindFilteredInput(input,formatStops,validate)
  function dispose(){
@@ -167,6 +183,17 @@ function editClient(client,directory,refresh){
  }
  dialog.onclose=()=>{dispose();dialog.replaceChildren()}
  dialog.querySelectorAll('[type=button]').forEach(b=>b.onclick=()=>dialog.close())
+ $('#pasteCoords').onclick=async()=>{
+  const id=revision
+  try{
+   const text=await navigator.clipboard.readText()
+   if(id!==revision||!coords.isConnected)return
+   if(text.trim())return pastePoint(text)
+  }catch{}
+  coords.focus()
+  coords.select()
+  hint.textContent='Toque e segure no campo e escolha Colar.'
+ }
  if(creating)suggestStops(input,directory,c=>{
   dispose()
   editClient(c,directory,refresh)

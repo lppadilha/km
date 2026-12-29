@@ -1,13 +1,29 @@
 function storeLocation(value){
- const pair=/^([+-]?\d{1,3}(?:\.\d+)?)\s*,\s*([+-]?\d{1,3}(?:\.\d+)?)$/
+ if(typeof value!=='string')return
+ const pair=/^([+-]?\d{1,3}(?:[.,]\d+)?)\s*(?:[,;]|\s+)\s*([+-]?\d{1,3}(?:[.,]\d+)?)$/
  function parse(s){
-  const m=pair.exec(s.trim())
-  if(m&&Math.abs(+m[1])<=90&&Math.abs(+m[2])<=180)return {lat:+m[1],lng:+m[2]}
+  const text=s.trim().replace(/^\((.*)\)$/,'$1').replace(/°/g,'')
+  const m=pair.exec(text)
+  if(m){
+   const lat=Number(m[1].replace(',','.')),lng=Number(m[2].replace(',','.'))
+   if(Math.abs(lat)<=90&&Math.abs(lng)<=180)return {lat,lng}
+  }
+  const dms=s.trim().match(/^(\d{1,2})°\s*(\d{1,2})['′]\s*(\d{1,2}(?:[.,]\d+)?)["″]?\s*([NS])[\s,;]*(\d{1,3})°\s*(\d{1,2})['′]\s*(\d{1,2}(?:[.,]\d+)?)["″]?\s*([EWO])$/i)
+  if(dms){
+   function degrees(i){
+    const min=+dms[i+1],sec=Number(dms[i+2].replace(',','.'))
+    if(min>=60||sec>=60)return NaN
+    return (+dms[i]+min/60+sec/3600)*(/[SWO]/i.test(dms[i+3])?-1:1)
+   }
+   const lat=degrees(1),lng=degrees(5)
+   if(Math.abs(lat)<=90&&Math.abs(lng)<=180)return {lat,lng}
+  }
  }
- const raw=value.trim()
- if(pair.test(raw))return parse(raw)
+ const raw=value.normalize('NFKC').replace(/\p{Cf}/gu,'').replace(/[−–‑‐]/g,'-').trim()
+ const direct=parse(raw)
+ if(direct)return direct
  try{
-  const u=new URL(raw)
+  const u=new URL(raw.match(/https:\/\/[^\s]+/i)?.[0]||raw)
   if(u.protocol!=='https:'||u.username||u.password||u.port)return
   if((u.hostname==='maps.app.goo.gl'&&/^\/[\w-]+\/?$/.test(u.pathname))||
      (u.hostname==='goo.gl'&&/^\/maps\/[\w-]+\/?$/.test(u.pathname)))return {short:u.origin+u.pathname}
@@ -16,12 +32,15 @@ function storeLocation(value){
   const path=decodeURIComponent(u.pathname+u.search)
   const marker=path.match(/!3d(-?[\d.]+)!4d(-?[\d.]+)/)
   if(marker)return parse(marker[1]+','+marker[2])
-  for(const name of ['q','query','destination','ll']){
+  for(const name of ['destination','daddr','q','query','ll','center']){
    const hit=parse((u.searchParams.get(name)||'').replace(/^loc:/,'').split('(')[0])
    if(hit)return hit
   }
-  const pin=decodeURIComponent(u.pathname).match(/\/(?:place|search)\/([+-]?[\d.]+,\s*\+?-?[\d.]+)(?:\/|$)/)
-  if(pin)return parse(pin[1].replace(',+',','))
+  const parts=u.pathname.split('/')
+  if(['place','search','dir'].includes(parts[2])){
+   const pin=parse(decodeURIComponent(parts[parts[2]==='dir'?4:3]||'').replace(/\+/g,' '))
+   if(pin)return pin
+  }
   const view=path.match(/@(-?[\d.]+,-?[\d.]+)/)
   const center=view&&parse(view[1])
   if(center)return {...center,approx:true}
