@@ -501,8 +501,73 @@ function destinationList(item,compact=false){
  return rows.join(compact?', ':'\n')
 }
 function routeRow(item){
- return `<button class="row" onclick="render(${data.history.indexOf(item)})"><i>${icon('route')}</i><span><b>${destinationList(item,true)}</b><small>${date(item.a)} · ${deliveries(count(item))}</small></span><strong>${km(item.b.k-item.a.k)}<small>${esc(routeDuration(item))}</small></strong>${icon('right')}</button>`
+ const index=data.history.indexOf(item)
+ return `<button class="row" data-record="${index}" onclick="render(${index})"><i>${icon('route')}</i><span><b>${destinationList(item,true)}</b><small>${date(item.a)} · ${deliveries(count(item))}</small></span><strong>${km(item.b.k-item.a.k)}<small>${esc(routeDuration(item))}</small></strong>${icon('right')}</button>`
 }
+function routeOptions(row){
+ const item=data.history[Number(row.dataset.record)]
+ if(!item||!row.isConnected||document.querySelector('dialog[open]'))return
+ const menu=document.createElement('dialog')
+ menu.id='routeOptions'
+ menu.setAttribute('aria-labelledby','routeOptionsTitle')
+ menu.innerHTML=`<div class="line"><h2 id="routeOptionsTitle">Opções da rota</h2><button class="plain" aria-label="Fechar">✕</button></div>
+ <small>${date(item.a)} · ${km(item.b.k-item.a.k)}</small><p>${destinationList(item,true)}</p>
+ <button data-action="edit">${icon('pencil')}Editar rota</button>
+ <button class="danger" data-action="delete">Excluir rota</button>`
+ menu.onclose=()=>menu.remove()
+ menu.onclick=e=>{
+  const button=e.target.closest('button')
+  if(!button)return
+  menu.close()
+  const index=data.history.indexOf(item)
+  if(index<0)return
+  if(button.dataset.action==='edit')editRoute(index)
+  if(button.dataset.action==='delete')changeRoute(index,'delete')
+ }
+ document.body.append(menu)
+ menu.showModal()
+ androidDiary.tick()
+}
+// Delegation also covers records appended by Mostrar mais.
+function bindRouteOptions(){
+ let press,held=false
+ // A touch release can synthesize a click on the newly opened dialog.
+ document.addEventListener('pointerdown',()=>{held=false},true)
+ document.addEventListener('click',e=>{
+  if(!held||!e.detail)return
+  held=false
+  e.preventDefault()
+  e.stopImmediatePropagation()
+ },true)
+ function clear(){
+  clearTimeout(press?.timer)
+  press=null
+ }
+ app.addEventListener('pointerdown',e=>{
+  clear()
+  const row=e.target.closest('[data-record]')
+  if(!row||!e.isPrimary||e.button!==0)return
+  press={id:e.pointerId,x:e.clientX,y:e.clientY,timer:setTimeout(()=>{
+   clear()
+   held=true
+   routeOptions(row)
+  },550)}
+ })
+ document.addEventListener('pointermove',e=>{
+  if(press?.id===e.pointerId&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>10)clear()
+ })
+ for(const type of ['pointerup','pointercancel','scroll'])document.addEventListener(type,clear,true)
+ window.addEventListener('blur',clear)
+ app.addEventListener('contextmenu',e=>{
+  const row=e.target.closest('[data-record]')
+  if(!row)return
+  e.preventDefault()
+  if(e.pointerType==='touch'||press&&e.button!==2)return
+  clear()
+  routeOptions(row)
+ })
+}
+bindRouteOptions()
 function showMoreRoutes(button){
  const current=startOf(anchor,period)
  const rows=data.history.filter(r=>startOf(r.b.t,period)===current)

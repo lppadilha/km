@@ -601,3 +601,7 @@ dialog:not([id]) img{max-inline-size:100%;max-block-size:min(78dvh,calc(100dvh -
 #planner button:disabled{opacity:.35}
 .planRow.dragging{opacity:.5}
 .planRow.dropHere{background:var(--tint);box-shadow:inset 0 -2px var(--brand)}
+#routeOptions{width:360px;color:var(--text)}
+#routeOptions h2{margin:0}
+#routeOptions p{overflow-wrap:anywhere;max-height:26dvh;overflow:auto}
+#routeOptions>button{width:100%;margin-top:10px;min-height:46px}
