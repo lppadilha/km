@@ -19,23 +19,24 @@ assert.equal(new Set(solve(matrix,order,new Set(),'time')).size,15)
 for(const max of [4,8]){
  const links=stages(points,max)
  assert.equal(links.length,16/max)
- let seen=[points[0].join()]
+ let seen=[]
  for(const url of links){
   const p=new URL(url).searchParams
-  assert.equal(seen.at(-1),p.get('origin'))
+  assert.equal(seen.at(-1)??null,p.get('origin'))
   seen.push(...p.get('waypoints').split('|'),p.get('destination'))
  }
- assert.deepEqual(seen,[...points,points[0]].map(p=>p.join()))
+ assert.deepEqual(seen,[...points.slice(1),points[0]].map(p=>p.join()))
 }
 async function run(){
- const req={method:'POST',headers:{'x-route-plan':'1'},body:{points}}
+ const req={method:'POST',headers:{'x-route-plan':'1'},body:{points,origin:[-21,-51]}}
  const res={setHeader(){},end(obj){this.result=JSON.parse(obj)}}
  delete process.env.GEOAPIFY_API_KEY
  await api(req,res)
  assert.equal(res.statusCode,503)
  process.env.GEOAPIFY_API_KEY='fake'
  global.fetch=async(url,o)=>{
-  assert.deepEqual(JSON.parse(o.body).sources[0].location,[-50,-20])
+  assert.deepEqual(JSON.parse(o.body).sources[0].location,[-51,-21])
+  assert.deepEqual(JSON.parse(o.body).targets[0].location,[-50,-20])
   return {ok:true,json:async()=>({sources_to_targets:matrix})}
  }
  await api(req,res)
@@ -45,6 +46,8 @@ async function run(){
  await api(req,res)
  assert.equal(res.statusCode,422)
  await api({...req,body:{points:[[0,0],[99,0]]}},res)
+ assert.equal(res.statusCode,400)
+ await api({...req,body:{points,origin:[-95,0]}},res)
  assert.equal(res.statusCode,400)
  console.log('Optimizer OK')
 }

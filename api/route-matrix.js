@@ -5,21 +5,27 @@ module.exports=async function(req,res){
  const fail=(status,error)=>send(status,{error})
  if(req.method!=='POST')return fail(405,'Use POST.')
  if(req.headers['x-route-plan']!=='1'||(req.headers['sec-fetch-site']&&req.headers['sec-fetch-site']!=='same-origin'))return fail(403,'Origem inválida.')
- let points
+ let points,origin
  try{
   const raw=req.body??(await Array.fromAsync(req.setEncoding('utf8'))).join('')
-  points=(typeof raw==='string'?JSON.parse(raw):raw)?.points
+  const payload=typeof raw==='string'?JSON.parse(raw):raw
+  points=payload?.points
+  origin=payload?.origin
  }catch{return fail(400,'Dados inválidos.')}
- if(!Array.isArray(points)||points.length<2||points.length>16||!points.every(p=>
+ const validPoint=p=>
   Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&Math.abs(p[0])<=90&&Math.abs(p[1])<=180
- ))return fail(400,'Confira as coordenadas da loja e dos destinos.')
+ if(!Array.isArray(points)||points.length<2||points.length>16||!points.every(validPoint)||
+    (origin!==undefined&&!validPoint(origin)))return fail(400,'Confira a origem e as coordenadas da loja e dos destinos.')
  const key=process.env.GEOAPIFY_API_KEY?.trim()
  if(!key)return fail(503,'Configure GEOAPIFY_API_KEY na Vercel e publique novamente.')
  const locations=points.map(([lat,lon])=>({location:[lon,lat]}))
+ // Row zero starts at the driver. Column zero always returns to the store.
+ const sources=locations.slice()
+ if(origin)sources[0]={location:[origin[1],origin[0]]}
  try{
   const response=await fetch('https://api.geoapify.com/v1/routematrix?apiKey='+encodeURIComponent(key),{
    method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(15000),
-   body:JSON.stringify({mode:'drive',traffic:'approximated',sources:locations,targets:locations})
+   body:JSON.stringify({mode:'drive',traffic:'approximated',sources,targets:locations})
   })
   if(response.status===429)return fail(429,'Limite da Geoapify atingido. Tente mais tarde.')
   if([401,403].includes(response.status))return fail(502,'Confira a chave da Geoapify na Vercel.')

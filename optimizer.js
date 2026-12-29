@@ -1,5 +1,5 @@
 const routePlanner=(()=>{
- // Held–Karp with directed costs. Stop zero is the store on both legs.
+ // Directed costs: row zero is the driver, column zero is the store.
  function solve(matrix,order,locked,metric){
   const n=order.length,size=1<<n,full=size-1
   const memo=new Float64Array(size*(n+1)).fill(-1),choice=new Uint8Array(memo.length)
@@ -32,7 +32,9 @@ const routePlanner=(()=>{
   const trip=[...points,points[0]],links=[]
   for(let i=0;i<trip.length-1;i+=limit){
    const slice=trip.slice(i,i+limit+1)
-   const params=new URLSearchParams({api:'1',origin:slice[0].join(','),destination:slice.at(-1).join(','),travelmode:'driving',dir_action:'navigate'})
+   const params=new URLSearchParams({api:'1',destination:slice.at(-1).join(','),travelmode:'driving',dir_action:'navigate'})
+   // Maps uses the device position when the first origin is omitted.
+   if(i)params.set('origin',slice[0].join(','))
    if(slice.length>2)params.set('waypoints',slice.slice(1,-1).join('|'))
    links.push('https://www.google.com/maps/dir/?'+params)
   }
@@ -69,22 +71,40 @@ const routePlanner=(()=>{
    body.textContent=(!points[0]?'Defina a localização da loja nas configurações. ':'')+(missing.length?'Marque a localização na aba Clientes para '+missing.join(', ')+'.':'')
    return
   }
+  body.textContent='Buscando sua localização para calcular a saída…'
+  let origin
+  try{
+   const {coords}=await new Promise((resolve,reject)=>
+    navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout:15000,maximumAge:0}))
+   origin=[coords.latitude,coords.longitude]
+  }catch(error){
+   if(abort.signal.aborted||!dialog.open)return
+   body.textContent=error?.code===1?'Permita o acesso à localização para calcular a saída de onde você está.':'Não consegui obter sua localização. Confira se o GPS está ligado.'
+   const retry=document.createElement('button')
+   retry.textContent='Tentar novamente'
+   retry.onclick=()=>{dialog.onclose=()=>{abort.abort();open()};dialog.close()}
+   $('#planActions').append(retry)
+   return
+  }
+  if(abort.signal.aborted||!dialog.open)return
+  body.textContent='Calculando trajetos pelas ruas…'
+  const key=JSON.stringify([origin,points])
   let matrix
   try{
-   if(cache?.signature===signature&&cache.until>Date.now())matrix=cache.matrix
+   if(cache?.key===key&&cache.until>Date.now())matrix=cache.matrix
    else{
-    const res=await fetch('/api/route-matrix',{method:'POST',headers:{'Content-Type':'application/json','X-Route-Plan':'1'},body:JSON.stringify({points}),signal:abort.signal})
+    const res=await fetch('/api/route-matrix',{method:'POST',headers:{'Content-Type':'application/json','X-Route-Plan':'1'},body:JSON.stringify({points,origin}),signal:abort.signal})
     const result=await res.json()
     if(!res.ok||!result.matrix){body.textContent=result.error||'Não foi possível calcular a rota.';return}
     matrix=result.matrix
-    cache={signature,matrix,until:Date.now()+300000}
+    cache={key,matrix,until:Date.now()+300000}
    }
   }catch{body.textContent='Confira a internet e tente novamente. Você pode iniciar a rota manualmente.';return}
   if(!dialog.open||abort.signal.aborted)return
   const locked=new Set(),labels=['Loja',...names]
   let metric='time',order=names.map((_,i)=>i+1)
   body.removeAttribute('role')
-  body.innerHTML='<div class="planPair"><button data-mode="time">Mais rápida</button><button data-mode="distance">Mais curta</button></div><div id="planTotals" class="planPair" aria-live="polite"></div><div id="plannerMap"></div><small id="tileHint"></small><small id="planHint">Linhas indicam a ordem das paradas. Tempos estimados, sem trânsito ao vivo. <a href="https://www.geoapify.com/" target="_blank" rel="noopener">Powered by Geoapify</a></small><p>Arraste pelo símbolo ☰. Fixe uma posição para mantê-la ao recalcular.</p><b>● Loja · saída</b><div id="planStops"></div><b>● Loja · retorno</b>'
+  body.innerHTML='<div class="planPair"><button data-mode="time">Mais rápida</button><button data-mode="distance">Mais curta</button></div><div id="planTotals" class="planPair" aria-live="polite"></div><div id="plannerMap"></div><small id="tileHint"></small><small id="planHint">Linhas indicam a ordem das paradas. Tempos estimados, sem trânsito ao vivo. <a href="https://www.geoapify.com/" target="_blank" rel="noopener">Powered by Geoapify</a></small><p>Arraste pelo símbolo ☰. Fixe uma posição para mantê-la ao recalcular.</p><b>● Minha localização · saída</b><div id="planStops"></div><b>● Loja · retorno</b>'
   $('#planActions').innerHTML='<button id="planAgain">Recalcular</button><button id="planStart" class="primary">Iniciar rota e abrir Maps</button>'
   function stats(ids){
    let distance=0,time=0,prev=0
@@ -97,7 +117,8 @@ const routePlanner=(()=>{
   function draw(){
    if(!map)return
    layer.clearLayers()
-   const path=[0,...order,0].map(id=>points[id])
+   const path=[origin,...order.map(id=>points[id]),points[0]]
+   L.circleMarker(origin,{radius:8,color:'#fff',weight:3,fillColor:'#2563eb',fillOpacity:1}).bindTooltip('Minha localização').addTo(layer)
    L.polyline(path,{color:'#465fff',dashArray:'5 7',weight:3}).addTo(layer)
    ;[0,...order].forEach((id,i)=>L.marker(points[id],{title:labels[id],icon:L.divIcon({className:'planMarker'+(id?'':' shop'),html:i||'L',iconSize:[24,24]})}).addTo(layer))
    map.fitBounds(path,{padding:[22,22],maxZoom:16,animate:false})
