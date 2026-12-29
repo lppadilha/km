@@ -311,5 +311,5 @@ const androidDiary=(()=>{
   }
   await call('sheetSave',{name},180000)
  }
- return {routeOrigin,refreshClientAlerts(){if(ready)syncClients(latest,true)},exportSheet,resolvePin:link=>call('resolvePin',{link},20000),boot,stamp,freezeEntry,saved,changed,showAllowed,authorize,camera,tick,get ready(){return ready},get linked(){return !!port}}
+ return {routeOrigin,routeMatrix:(points,origin)=>call('routeMatrix',{points,origin},30000),refreshClientAlerts(){if(ready)syncClients(latest,true)},exportSheet,resolvePin:link=>call('resolvePin',{link},20000),boot,stamp,freezeEntry,saved,changed,showAllowed,authorize,camera,tick,get ready(){return ready},get linked(){return !!port}}
 })()

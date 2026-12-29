@@ -53,7 +53,10 @@ public final class Main extends Activity {
         web.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest request){
                 Uri uri=request.getUrl();
-                if(request.hasGesture() && "https".equals(uri.getScheme()) && "www.openstreetmap.org".equals(uri.getHost())){
+                boolean maps=request.isForMainFrame() && "www.google.com".equals(uri.getAuthority())
+                        && "/maps/dir/".equals(uri.getPath()) && "1".equals(uri.getQueryParameter("api"));
+                if("https".equals(uri.getScheme()) && (maps ||
+                        (request.hasGesture() && "www.openstreetmap.org".equals(uri.getHost())))){
                     try{startActivity(new Intent(Intent.ACTION_VIEW,uri));}catch(ActivityNotFoundException ignored){}
                 }
                 return true;
@@ -116,6 +119,9 @@ public final class Main extends Activity {
             int id=m.getInt("id");
             String op=m.getString("op");
             switch(op){
+                case "routeMatrix":
+                    io.execute(()->reply(target,id,routeMatrix(m)));
+                    break;
                 case "resolvePin":
                     io.execute(()->reply(target,id,expand(m.optString("link"))));
                     break;
@@ -137,6 +143,33 @@ public final class Main extends Activity {
                 default:api.receive(target,raw);
             }
         }catch(Exception ignored){}
+    }
+    private JSONObject routeMatrix(JSONObject message){
+        HttpURLConnection connection=null;
+        try{
+            URL endpoint=new URL(getString(R.string.site_origin)+"/api/route-matrix");
+            connection=(HttpURLConnection)endpoint.openConnection();
+            connection.setInstanceFollowRedirects(false);
+            connection.setConnectTimeout(6000);
+            connection.setReadTimeout(20000);
+            connection.setRequestMethod("POST");
+            connection.setRequestProperty("X-Route-Plan","1");
+            connection.setRequestProperty("Content-Type","application/json");
+            connection.setDoOutput(true);
+            JSONObject body=new JSONObject().put("points",message.getJSONArray("points"))
+                .put("origin",message.getJSONArray("origin"));
+            try(OutputStream out=connection.getOutputStream()){
+                out.write(body.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            }
+            int status=connection.getResponseCode();
+            try(BufferedReader in=new BufferedReader(new InputStreamReader(
+                    status==200?connection.getInputStream():connection.getErrorStream(),java.nio.charset.StandardCharsets.UTF_8))){
+                StringBuilder text=new StringBuilder();
+                for(String line;(line=in.readLine())!=null;)text.append(line);
+                return new JSONObject(text.toString());
+            }
+        }catch(Exception e){return null;}
+        finally{if(connection!=null)connection.disconnect();}
     }
     private static String expand(String url){
         for(int i=0;i<3;i++){

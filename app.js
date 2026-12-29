@@ -476,7 +476,7 @@ function bindStops(field,r,original=null){
  suggestStops(field)
  watchDuplicates(field)
 }
-function stops(r,editing=false){return `<section><div class="line"><label for="route">${icon('pin')}Destinos</label><b id="counter">${deliveries(count(r))}</b></div><div class="stop-editor"><div class="stop-mirror" aria-hidden="true" hidden></div><textarea id="route" autocorrect="off" autocomplete="off" spellcheck="false" autocapitalize="off">${esc(r.route)}</textarea></div><small>Um destino por linha. ${editing?'Salve para confirmar as alterações.':r.active?'Remova os locais que não visitou.':'A lista é salva automaticamente.'}</small>${editing?'':!r.active?'<button id="optimize" type="button" onclick="routePlanner.open()">'+icon('pin')+'Otimizar rota</button>':r.planned?'<div id="planLinks">'+routePlanner.navigation(r)+'</div>':''}</section>`}
+function stops(r,editing=false){return `<section><div class="line"><label for="route">${icon('pin')}Destinos</label><b id="counter">${deliveries(count(r))}</b></div><div class="stop-editor"><div class="stop-mirror" aria-hidden="true" hidden></div><textarea id="route" autocorrect="off" autocomplete="off" spellcheck="false" autocapitalize="off">${esc(r.route)}</textarea></div><small>Um destino por linha. ${editing?'Salve para confirmar as alterações.':r.active?'Remova os locais que não visitou.':'A lista é salva automaticamente.'}</small>${editing?'':'<button id="optimize" type="button" onclick="routePlanner.open()">'+icon('pin')+'Otimizar rota</button>'}${!editing&&r.active?'<div id="planLinks">'+routePlanner.navigation(r)+'</div>':''}</section>`}
 const back='<button class="plain" onclick="render()">'+icon('back')+' Painel</button>'
 function destinationList(item,compact=false){
  const original=item.initialStops
@@ -588,7 +588,7 @@ function home(r,h,last){
  <h1>${r.active?'Rota em andamento':'Fiat Fiorino'}</h1>
  <p>${r.active?info(r.a)+'<br>Saída em '+date(r.a):last?'Último retorno · '+km(last.b.k)+'<br>'+date(last.b):'Pronto para a próxima entrega?'}</p>
  <button class="primary" onclick="render('form')">${icon(r.active?'return':'plus')}${r.active?'Registrar retorno':r.a.t||r.a.k?'Continuar saída':'Registrar saída'}</button></section>
- ${r.active?!r.a.file?stops(r):'<div class="grid">'+stops(r)+'<section><h2>Painel na saída</h2>'+photo(r.a)+'</section></div>':''}
+ ${r.active&&r.a.file?'<section><h2>Painel na saída</h2>'+photo(r.a)+'</section>':''}
  <div id="today">${report(false)}</div>`
 }
 const requirePhoto=$('#requirePhoto')

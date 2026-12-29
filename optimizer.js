@@ -57,18 +57,21 @@ const routePlanner=(()=>{
  let cache
  async function open(){
   const dialog=$('#planner'),r=data.current,names=places(r),points=lookup(names)
-  if(dialog.open||r.active)return
-  const kmField=$('#k'),missingKm=!kmField.validity.valid,missingFuel=r.a.bars==null
-  const previous=data.history[0]?.b.k
-  const belowPrevious=!missingKm&&previous!=null&&Number(kmField.value)<Number(previous)
-  if(missingKm||missingFuel||belowPrevious){
-   const target=missingKm||belowPrevious?kmField:$('#gauge')
-   target.scrollIntoView({block:'center'})
-   if(target===kmField)kmField.focus({preventScroll:true})
-   notice(belowPrevious?'O hodômetro está abaixo da última chegada.':
-    missingKm&&missingFuel?'Informe o km inicial e selecione o nível de combustível antes de otimizar.':
-    missingKm?'Informe o km inicial antes de otimizar.':'Selecione o nível de combustível antes de otimizar.')
-   return
+  if(dialog.open)return
+  const active=!!r.active
+  if(!active){
+   const kmField=$('#k'),missingKm=!kmField.validity.valid,missingFuel=r.a.bars==null
+   const previous=data.history[0]?.b.k
+   const belowPrevious=!missingKm&&previous!=null&&Number(kmField.value)<Number(previous)
+   if(missingKm||missingFuel||belowPrevious){
+    const target=missingKm||belowPrevious?kmField:$('#gauge')
+    target.scrollIntoView({block:'center'})
+    if(target===kmField)kmField.focus({preventScroll:true})
+    notice(belowPrevious?'O hodômetro está abaixo da última chegada.':
+     missingKm&&missingFuel?'Informe o km inicial e selecione o nível de combustível antes de otimizar.':
+     missingKm?'Informe o km inicial antes de otimizar.':'Selecione o nível de combustível antes de otimizar.')
+    return
+   }
   }
   const signature=JSON.stringify(points),abort=new AbortController()
   let map,layer
@@ -113,20 +116,25 @@ const routePlanner=(()=>{
   let matrix
   try{
    if(cache?.key===key&&cache.until>Date.now())matrix=cache.matrix
-   else{
+   else if(location.hostname==='appassets.androidplatform.net'){
+    const result=await androidDiary.routeMatrix(points,origin)
+    if(!result.matrix){body.textContent=result.error||'Não foi possível calcular a rota.';return}
+    matrix=result.matrix
+    cache={key,matrix,until:Date.now()+300000}
+   }else{
     const res=await fetch('/api/route-matrix',{method:'POST',headers:{'Content-Type':'application/json','X-Route-Plan':'1'},body:JSON.stringify({points,origin}),signal:abort.signal})
     const result=await res.json()
     if(!res.ok||!result.matrix){body.textContent=result.error||'Não foi possível calcular a rota.';return}
     matrix=result.matrix
     cache={key,matrix,until:Date.now()+300000}
    }
-  }catch{body.textContent='Confira a internet e tente novamente. Você pode iniciar a rota manualmente.';return}
+  }catch{body.textContent='Confira a internet e tente novamente. A ordem dos destinos foi mantida.';return}
   if(!dialog.open||abort.signal.aborted)return
   const locked=new Set(),labels=['Loja',...names]
   let metric='time',order=names.map((_,i)=>i+1)
   body.removeAttribute('role')
   body.innerHTML='<div class="planPair"><button data-mode="time">Mais rápida</button><button data-mode="distance">Mais curta</button></div><div id="planTotals" class="planPair" aria-live="polite"></div><div id="plannerMap"></div><small id="tileHint"></small><small id="planHint">Linhas indicam a ordem das paradas. Tempos estimados, sem trânsito ao vivo. <a href="https://www.geoapify.com/" target="_blank" rel="noopener">Powered by Geoapify</a></small><p>Arraste pelo símbolo ☰. Fixe uma posição para mantê-la ao recalcular.</p><b>● Minha localização · saída</b><div id="planStops"></div><b>● Loja · retorno</b>'
-  $('#planActions').innerHTML='<button id="planAgain">Recalcular</button><button id="planStart" class="primary">Iniciar rota e abrir Maps</button>'
+  $('#planActions').innerHTML='<button id="planAgain">Recalcular</button><button id="planStart" class="primary">'+(active?'Aplicar ordem e abrir Maps':'Iniciar rota e abrir Maps')+'</button>'
   function stats(ids){
    let distance=0,time=0,prev=0
    for(const id of [...ids,0]){
@@ -196,14 +204,29 @@ const routePlanner=(()=>{
   function optimize(){order=solve(matrix,order,locked,metric);update()}
   body.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{metric=b.dataset.mode;optimize()})
   $('#planAgain').onclick=optimize
-  $('#planStart').onclick=()=>{
+  $('#planStart').onclick=async()=>{
    const form=$('#record')
-   if(!form||data.current!==r||r.active||JSON.stringify(lookup(places(r)))!==signature){dialog.close();return}
+   if(!form||data.current!==r||!!r.active!==active||JSON.stringify(lookup(places(r)))!==signature){dialog.close();return}
    const selected=order.map(id=>labels[id])
+   const url=stages([points[0],...order.map(id=>points[id])])[0]
+   if(active){
+    // Reorder the open trip without submitting the return form or changing its starting stops.
+    const updated={...data,current:{...r,route:selected.join('\n'),planned:true}}
+    dialog.inert=true
+    const ok=await save(updated)
+    dialog.inert=false
+    if(!ok)return
+    data=updated
+    dialog.close()
+    render('form')
+    window.syncDrive?.()
+    location.assign(url)
+    return
+   }
    dialog.close()
    $('#route').value=selected.join('\n')
    $('#route').dispatchEvent(new Event('input',{bubbles:true}))
-   if(form.reportValidity())form.onsubmit(new Event('submit'),stages([points[0],...order.map(id=>points[id])])[0])
+   if(form.reportValidity())form.onsubmit(new Event('submit'),url)
   }
   optimize()
   try{
