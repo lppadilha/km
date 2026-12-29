@@ -611,7 +611,7 @@ function form(r,p,last){
  <div class="fuel"><strong>Combustível</strong><div class="adjust"><div id="gauge">${gauge(p,(r.active?r.a:last?.b)?.bars)}</div>
  <div class="steps"><button type="button" data-step="1" aria-label="Aumentar combustível">+</button>${grip('fuelGrip','combustível')}<button type="button" data-step="-1" aria-label="Diminuir combustível">−</button></div></div></div></div></section>
  ${stops(r)}</div><div class="actions"><button type="button" onclick="render()">Voltar</button><button class="primary" id="submit">${r.active?'Concluir rota':'Iniciar rota'}${icon('go')}</button></div></form>
- ${r.active?`<button type="button" class="plain danger" onclick="changeRoute(0,'cancel')">Cancelar rota</button>`:''}`
+ ${r.active?`<div class="actions"><button type="button" class="danger" onclick="changeRoute(0,'cancel')">Cancelar rota</button></div>`:''}`
 }
 function detail(item){
  return `<div class="line"><button class="plain" onclick="render('history')">${icon('back')} Histórico</button><button onclick="editRoute(${data.history.indexOf(item)})">Editar rota</button></div>
