@@ -573,3 +573,31 @@ dialog:not([id]) img{max-inline-size:100%;max-block-size:min(78dvh,calc(100dvh -
 .alert-options>small:not([hidden]):not(:empty){display:block;margin-bottom:12px}
 .alert-options>button:not([hidden]){width:100%;margin-bottom:12px}
 .alert-options [hidden]{display:none!important}
+#optimize,.planLink{display:flex;align-items:center;justify-content:center;width:100%;margin-top:12px;padding:11px;color:var(--accent);background:var(--tint);border-radius:10px;text-decoration:none;font-weight:500}
+#planLinks summary{margin-top:12px;color:var(--muted);cursor:pointer}
+#planner{width:540px;color:var(--text);padding:0}
+#planner[open]{display:flex;flex-direction:column;overflow:hidden}
+#planner>.line,#planActions{flex:none;padding:10px 16px}
+#planTitle{font-size:18px}
+#planBody{overflow:auto;overscroll-behavior:contain;padding:14px 16px;border-block:1px solid var(--line);font-size:14px;overflow-wrap:anywhere}
+#planBody p,#planHint{color:var(--muted);line-height:1.45}
+#planHint a{color:var(--accent)}
+.planPair,#planActions,.planRow{display:flex;align-items:center;gap:8px}
+.planPair>*{flex:1;min-width:0}
+#planTotals{margin:12px 0;font-size:13px;color:var(--muted)}
+#planTotals div{padding:9px;background:var(--soft);border-radius:10px}
+#planTotals strong{display:block;color:var(--text);font-size:14px}
+#planTotals div:last-child,#planner [aria-pressed=true]{background:var(--tint);color:var(--accent)}
+#planTotals div:last-child strong{color:inherit}
+#plannerMap{height:clamp(145px,23dvh,235px);border-radius:12px;margin-bottom:6px}
+#plannerMap img{margin:0;max-height:none;max-width:none}
+.planMarker{border:2px solid white;border-radius:50%;background:#3641f5;color:white;text-align:center;line-height:20px;font-weight:700;box-shadow:0 1px 6px #10182855}
+.planMarker.shop{background:#101828}
+#planStops{margin:10px 0}
+.planRow{border-bottom:1px solid var(--line);padding:6px 0;gap:4px}
+.planRow strong,#planStart{flex:1;min-width:0}
+#planner button{font-size:14px;min-width:36px;padding:8px;min-height:40px}
+#planner .planGrip{touch-action:none;cursor:grab;font-size:18px}
+#planner button:disabled{opacity:.35}
+.planRow.dragging{opacity:.5}
+.planRow.dropHere{background:var(--tint);box-shadow:inset 0 -2px var(--brand)}

@@ -467,6 +467,7 @@ function bindStops(field,r,original=null){
  bindFilteredInput(field,formatStops,value=>{
   if(r.route===value)return
   r.route=value
+  if(!original&&r.active&&$('#planLinks'))$('#planLinks').innerHTML=routePlanner.navigation(r)
   if(original)r.visits=visitFlags(places(r),original)
   highlight()
   $('#counter').textContent=deliveries(count(r))
@@ -475,7 +476,7 @@ function bindStops(field,r,original=null){
  suggestStops(field)
  watchDuplicates(field)
 }
-function stops(r,editing=false){return `<section><div class="line"><label for="route">${icon('pin')}Destinos</label><b id="counter">${deliveries(count(r))}</b></div><div class="stop-editor"><div class="stop-mirror" aria-hidden="true" hidden></div><textarea id="route" autocorrect="off" autocomplete="off" spellcheck="false" autocapitalize="off">${esc(r.route)}</textarea></div><small>Um destino por linha. ${editing?'Salve para confirmar as alterações.':r.active?'Remova os locais que não visitou.':'A lista é salva automaticamente.'}</small></section>`}
+function stops(r,editing=false){return `<section><div class="line"><label for="route">${icon('pin')}Destinos</label><b id="counter">${deliveries(count(r))}</b></div><div class="stop-editor"><div class="stop-mirror" aria-hidden="true" hidden></div><textarea id="route" autocorrect="off" autocomplete="off" spellcheck="false" autocapitalize="off">${esc(r.route)}</textarea></div><small>Um destino por linha. ${editing?'Salve para confirmar as alterações.':r.active?'Remova os locais que não visitou.':'A lista é salva automaticamente.'}</small>${editing?'':!r.active?'<button id="optimize" type="button" onclick="routePlanner.open()">'+icon('pin')+'Otimizar rota</button>':r.planned?'<div id="planLinks">'+routePlanner.navigation(r)+'</div>':''}</section>`}
 const back='<button class="plain" onclick="render()">'+icon('back')+' Painel</button>'
 function destinationList(item,compact=false){
  const original=item.initialStops
@@ -639,7 +640,7 @@ function render(page='home'){
  }catch{alert('Não foi possível abrir a foto. Tente outra imagem.')}
  finally{lock(false)}
  }
- $('#record').onsubmit=async e=>{
+ $('#record').onsubmit=async (e,mapsUrl)=>{
  e.preventDefault()
  const prev=r.active?r.a:last?.b
  const stamp=p.file?p.t:Date.now()
@@ -662,8 +663,8 @@ function render(page='home'){
   const delivered=new Set(places(r).map(clientNameKey))
   data.excludedClients=data.excludedClients?.filter(key=>!delivered.has(key))
   r.active=false;r.deliveries=count(r);r.route=places(r).join('\n');anchor=r.b.t;h.unshift(r);data.current=draft()
- }else{r.initialStops=places(r);r.active=true;anchor=r.a.t}
- if(await save()){window.syncDrive?.();render(finish?0:'home');navigator.storage?.persist?.().catch(()=>{})}
+ }else{if(mapsUrl)r.planned=true;r.initialStops=places(r);r.active=true;anchor=r.a.t}
+ if(await save()){window.syncDrive?.();render(finish?0:'home');navigator.storage?.persist?.().catch(()=>{});if(mapsUrl)location.assign(mapsUrl)}
  else{data=old;render('form')}
  }
 }

@@ -67,7 +67,7 @@ dependencies {
 def diaryAssets = tasks.register('bundleDiary', Sync) {
     from(rootProject.file('..')) {
         include 'index.html', 'app.webmanifest', '192.png', '512.png', 'outfit.woff2', 'van.svg',
-            'style.css', 'leaflet.css', 'leaflet.js', 'exceljs.min.js', 'excel.js', 'app.js',
+            'style.css', 'leaflet.css', 'leaflet.js', 'exceljs.min.js', 'excel.js', 'app.js', 'optimizer.js',
             'actions.js', 'calendar.js', 'clients.js', 'controls.js', 'settings.js', 'reminders.js',
             'store-location.js', 'store.js', 'native.js', 'native-link.js', 'LICENSE-*.txt'
         filesMatching('index.html') {
