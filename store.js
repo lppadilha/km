@@ -58,7 +58,12 @@ const storeFence=(()=>{
  function frame(){
   map.fitBounds(circle.getBounds(),{padding:[12,12],animate:false,maxZoom:19})
  }
+ function releaseCoords(){
+  if(document.activeElement===coords)coords.blur()
+ }
+ radius.onpointerdown=releaseCoords
  radius.oninput=()=>{
+  releaseCoords()
   radius.value=snapRadius(+radius.value)
   showRadius()
   if(circle){

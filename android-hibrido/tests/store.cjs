@@ -13,6 +13,10 @@ assert.equal(storeLocation('https://example.org/?q=1,2'),undefined)
 assert.equal(storeLocation('https://www.google.com/maps/@1,2,17z').approx,true)
 const sandbox={storeLocation,location:{hostname:'127.0.0.1'},localStorage,MutationObserver:class{observe(){}},document:{getElementById:element,createElement:element}}
 const fence=vm.runInNewContext(fs.readFileSync(require.resolve('../../store.js'),'utf8')+';storeFence',sandbox)
+sandbox.document.activeElement=els.storeCoords
+els.storeCoords.blur=()=>{sandbox.document.activeElement=null}
+els.storeRadius.onpointerdown()
+assert.equal(sandbox.document.activeElement,null)
 function route(t){fence.route(t,async(op,args)=>{assert.equal(op,'fence');radii.push(args.radius);calls.push(args.start);return 'idle'},true)}
 route(0)
 els.storeEnabled.checked=true
