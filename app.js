@@ -524,7 +524,6 @@ function home(r,h,last){
  <p>${r.active?info(r.a)+'<br>Saída em '+date(r.a):last?'Último retorno · '+km(last.b.k)+'<br>'+date(last.b):'Pronto para a próxima entrega?'}</p>
  <button class="primary" onclick="render('form')">${icon(r.active?'return':'plus')}${r.active?'Registrar retorno':r.a.t||r.a.k?'Continuar saída':'Registrar saída'}</button></section>
  ${r.active?!r.a.file?stops(r):'<div class="grid">'+stops(r)+'<section><h2>Painel na saída</h2>'+photo(r.a)+'</section></div>':''}
- <button class="plain danger" style="display:${r.active?'flex':'none'}" onclick="changeRoute(0,'cancel')">Cancelar rota</button>
  <div id="today">${report(false)}</div>`
 }
 const requirePhoto=$('#requirePhoto')
@@ -546,7 +545,8 @@ function form(r,p,last){
  <div id="distance"></div></div>
  <div class="fuel"><strong>Combustível</strong><div class="adjust"><div id="gauge">${gauge(p,(r.active?r.a:last?.b)?.bars)}</div>
  <div class="steps"><button type="button" data-step="1" aria-label="Aumentar combustível">+</button>${grip('fuelGrip','combustível')}<button type="button" data-step="-1" aria-label="Diminuir combustível">−</button></div></div></div></div></section>
- ${stops(r)}</div><div class="actions"><button type="button" onclick="render()">Voltar</button><button class="primary" id="submit">${r.active?'Concluir rota':'Iniciar rota'}${icon('go')}</button></div></form>`
+ ${stops(r)}</div><div class="actions"><button type="button" onclick="render()">Voltar</button><button class="primary" id="submit">${r.active?'Concluir rota':'Iniciar rota'}${icon('go')}</button></div></form>
+ ${r.active?`<button type="button" class="plain danger" onclick="changeRoute(0,'cancel')">Cancelar rota</button>`:''}`
 }
 function detail(item){
  return `<div class="line"><button class="plain" onclick="render('history')">${icon('back')} Histórico</button><button onclick="editRoute(${data.history.indexOf(item)})">Editar rota</button></div>
