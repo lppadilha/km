@@ -15,7 +15,7 @@ Abra a pasta **android-hibrido** em File → Open no Android Studio. A raiz dess
 
 A variante debug usa uma WebView local, com pacote terminado em .debug e dados separados. Os registros de teste não migram automaticamente para o aplicativo principal.
 
-O código da versão 1.6.2 usa br.local.fiorino.hibrido e versionCode 13. O APK de distribuição só muda após a compilação assinada. Para atualizar o aplicativo instalado, use o certificado original.
+O código da versão 1.6.3 usa br.local.fiorino.hibrido e versionCode 14. O APK de distribuição só muda após a compilação assinada. Para atualizar o aplicativo instalado, use o certificado original.
 
 O projeto local procura a chave em ../build/key.p12 e a senha em ../build/pass.txt, fora da pasta do Android Studio. Em outra máquina, configure FIORINO_KEYSTORE e FIORINO_PASSWORD_FILE com os caminhos absolutos dos arquivos originais. Mantenha cópias seguras separadas. Não crie uma chave substituta e nunca publique esses arquivos ou as senhas.
 

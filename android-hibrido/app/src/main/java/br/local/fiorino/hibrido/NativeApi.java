@@ -30,6 +30,28 @@ final class NativeApi {
             JSONObject msg=new JSONObject(raw);
             int id=msg.getInt("id");
             String op=msg.getString("op");
+            if(op.equals("routeOrigin")){
+                if(busy){answer(page,id,null,"busy");return;}
+                busy=true;
+                ResultReceiver receiver=new ResultReceiver(handler){
+                    @Override protected void onReceiveResult(int code,Bundle extras){
+                        busy=false;
+                        if(code==1&&extras!=null){
+                            try{
+                                answer(page,id,new JSONObject().put("latitude",extras.getDouble("lat"))
+                                    .put("longitude",extras.getDouble("lng")),null);
+                                return;
+                            }catch(JSONException ignored){}
+                        }
+                        answer(page,id,null,code==2?"denied":code==3?"gpsOff":code==4?"cancel":"unavailable");
+                    }
+                };
+                try{
+                    main.startActivity(new Intent(main,LocationPermissions.class)
+                        .putExtra("originReceiver",receiver));
+                }catch(RuntimeException e){busy=false;answer(page,id,null,"open");}
+                return;
+            }
             if(op.equals("locationSettings")){
                 try{
                     main.startActivity(new Intent(main,LocationPermissions.class));

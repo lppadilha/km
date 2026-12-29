@@ -74,12 +74,21 @@ const routePlanner=(()=>{
   body.textContent='Buscando sua localização para calcular a saída…'
   let origin
   try{
-   const {coords}=await new Promise((resolve,reject)=>
-    navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout:15000,maximumAge:0}))
+   const coords=await androidDiary.routeOrigin()??await new Promise((resolve,reject)=>
+    navigator.geolocation.getCurrentPosition(p=>resolve(p.coords),reject,{enableHighAccuracy:true,timeout:15000,maximumAge:0}))
    origin=[coords.latitude,coords.longitude]
   }catch(error){
    if(abort.signal.aborted||!dialog.open)return
-   body.textContent=error?.code===1?'Permita o acesso à localização para calcular a saída de onde você está.':'Não consegui obter sua localização. Confira se o GPS está ligado.'
+   const messages={
+    denied:'No Android, abra as permissões do Diário da Fiorino e permita a localização durante o uso.',
+    gpsOff:'Ative a localização do celular e tente novamente.',
+    offline:'Sem conexão com o APK. Feche o app e abra pelo ícone do Diário.',
+    busy:'Aguarde a operação atual do Android e tente novamente.',
+    cancel:'Consulta de localização cancelada.'
+   }
+   body.textContent=error?.code===1
+    ?sessionStorage.apkLaunch==='1'?'Atualize o APK para a versão 1.6.3 para usar a localização do Android.':'No Chrome, abra as permissões deste site e permita a localização.'
+    :messages[error.message]||'Não consegui obter sua localização. Confira se o GPS está ligado.'
    const retry=document.createElement('button')
    retry.textContent='Tentar novamente'
    retry.onclick=()=>{dialog.onclose=()=>{abort.abort();open()};dialog.close()}

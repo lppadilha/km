@@ -3,6 +3,13 @@ const androidDiary=(()=>{
  const el=id=>document.getElementById(id)
  const [major,minor]=(sessionStorage.installedVersion||'').split('.').map(Number)
  const apk=sessionStorage.apkLaunch==='1' && (major>1||major===1&&minor>=4)
+ const patch=parseInt((sessionStorage.installedVersion||'').split('.')[2],10)
+ const nativeOrigin=apk&&(major>1||minor>6||minor===6&&patch>=3)
+ async function routeOrigin(){
+  if(!nativeOrigin)return null
+  if(!port)await Promise.race([connection,delay(4000)])
+  return call('routeOrigin',{},90000)
+ }
  const pending=new Map(), hashes=new WeakMap()
  let port,seq=0,base=0,ready=false,booted=false,running=false,dirty=false,latest,scheduled='',allowed=false
  let clock=0
@@ -304,5 +311,5 @@ const androidDiary=(()=>{
   }
   await call('sheetSave',{name},180000)
  }
- return {refreshClientAlerts(){if(ready)syncClients(latest,true)},exportSheet,resolvePin:link=>call('resolvePin',{link},20000),boot,stamp,freezeEntry,saved,changed,showAllowed,authorize,camera,tick,get ready(){return ready},get linked(){return !!port}}
+ return {routeOrigin,refreshClientAlerts(){if(ready)syncClients(latest,true)},exportSheet,resolvePin:link=>call('resolvePin',{link},20000),boot,stamp,freezeEntry,saved,changed,showAllowed,authorize,camera,tick,get ready(){return ready},get linked(){return !!port}}
 })()
