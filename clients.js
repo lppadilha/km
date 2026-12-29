@@ -68,7 +68,7 @@ function bindClients(){
    row.className=c.visitOnly?'client-row visit-stop':'client-row'
    row.setAttribute('aria-label','Editar '+c.name+' · '+(c.visitOnly?'Só visita':deliveries(c.n)))
    const initials=c.name.split(' ').slice(0,2).map(word=>word[0]).join('').toLocaleUpperCase('pt-BR')
-   row.innerHTML='<i>'+esc(initials)+'</i><span>'+esc(c.name)+'<small>'+deliveries(c.n)+(c.visitOnly?' · Só visita':'')+(c.point?'':' · Sem endereço')+(c.current&&!data.current.active?' · Na saída':'')+'</small></span>'+icon('pencil')
+   row.innerHTML='<i>'+esc(initials)+'</i><span>'+esc(c.name)+'<small>'+deliveries(c.n)+(c.visitOnly?' · Só visita':'')+(c.point?'':' · Sem endereço')+'</small></span>'+icon('pencil')
    row.onclick=()=>editClient(c,directory,afterEdit)
    row.dataset.key=c.key
    list.append(row)
@@ -90,7 +90,7 @@ function editClient(client,directory,refresh){
  const dialog=$('#editClient'),creating=!client
  dialog.innerHTML=`<form><div class="line"><h2 id="clientTitle">${creating?'Novo cliente':'Editar cliente'}</h2><button class="plain" type="button" aria-label="Fechar">✕</button></div>
  <label for="clientName">Nome do cliente</label>
- <input id="clientName" autocomplete="off" autocorrect="off" spellcheck="false" required autofocus>
+ <input id="clientName" autocomplete="off" autocorrect="off" spellcheck="false" required>
  <p id="clientConflict" role="status"></p>
  <div class="line"><label class="delivery-label" for="clientCoords">Endereço de entrega</label><button class="plain" type="button" id="pasteCoords">Colar</button></div>
  <input id="clientCoords" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="-23.55052, -46.63331 ou link do Maps">
@@ -249,8 +249,6 @@ function editClient(client,directory,refresh){
  }
  validate()
  dialog.showModal()
- input.focus({preventScroll:true})
- input.setSelectionRange(input.value.length,input.value.length)
  dialog.scrollTop=0
  loadLeaflet().then(()=>{
   if(!dialog.open||!box.isConnected)return
