@@ -179,6 +179,7 @@ const storeFence=(()=>{
   dirty=false;refreshSave()
   hint.textContent='Localização salva com raio de '+point.radius+' m.'
   sync()
+  el('prefsPage').close()
  }
  new MutationObserver(()=>{if(el('prefsPage').open)display()}).observe(el('prefsPage'),{attributes:true,attributeFilter:['open']})
  sync()

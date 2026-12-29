@@ -22,12 +22,17 @@ route(0)
 els.storeEnabled.checked=true
 els.storeEnabled.onchange()
 els.storeCoords.value='91, 2'
+els.prefsPage.open=true
+els.prefsPage.close=()=>{els.prefsPage.open=false}
 els.storeCoords.oninput()
 assert.equal(els.storeSave.disabled,true)
+els.storeSave.onclick()
+assert.equal(els.prefsPage.open,true)
 els.storeCoords.value='-23.5, -46.6'
 els.storeCoords.oninput()
 assert.equal(els.storeSave.disabled,false)
 els.storeSave.onclick()
+assert.equal(els.prefsPage.open,false)
 assert.equal(JSON.parse(localStorage.storePoint).lat,-23.5)
 route(100)
 route(0)
