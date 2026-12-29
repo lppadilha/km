@@ -1,6 +1,6 @@
 importScripts('./reminders.js')
 const local=['127.0.0.1','localhost'].includes(location.hostname)
-const version=local?'fiorino-dev-93':'fiorino-93'
+const version=local?'fiorino-dev-94':'fiorino-94'
 self.onmessage=e=>{if(e.data==='ACTIVATE')e.waitUntil(self.skipWaiting())}
 self.oninstall=e=>e.waitUntil(caches.open(version).then(c=>c.addAll(['./','index.html','app.js','optimizer.js','native.js','store.js','store-location.js','leaflet.js','leaflet.css','native-link.js','calendar.js','clients.js','actions.js','reminders.js','controls.js','settings.js','drive.js','exceljs.min.js','excel.js','style.css','app.webmanifest','van.svg','outfit.woff2','192.png','512.png'].map(path=>new Request(path,{cache:'reload'})))).then(()=>local?self.skipWaiting():undefined))
 self.onactivate=e=>e.waitUntil((async()=>{

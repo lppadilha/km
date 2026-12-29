@@ -68,7 +68,7 @@ function bindClients(){
    row.className=c.visitOnly?'client-row visit-stop':'client-row'
    row.setAttribute('aria-label','Editar '+c.name+' · '+(c.visitOnly?'Só visita':deliveries(c.n)))
    const initials=c.name.split(' ').slice(0,2).map(word=>word[0]).join('').toLocaleUpperCase('pt-BR')
-   row.innerHTML='<i>'+esc(initials)+'</i><span>'+esc(c.name)+'<small>'+deliveries(c.n)+(c.visitOnly?' · Só visita':'')+(c.point?' · Endereço salvo':'')+(c.current?(data.current.active?' · Em rota':' · Na saída'):'')+'</small></span>'+icon('pencil')
+   row.innerHTML='<i>'+esc(initials)+'</i><span>'+esc(c.name)+'<small>'+deliveries(c.n)+(c.visitOnly?' · Só visita':'')+(c.point?' · Endereço salvo':'')+(c.current&&!data.current.active?' · Na saída':'')+'</small></span>'+icon('pencil')
    row.onclick=()=>editClient(c,directory,afterEdit)
    row.dataset.key=c.key
    list.append(row)
